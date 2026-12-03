@@ -28,12 +28,15 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
             val response = open(url)
             response.use { reply ->
                 val type = reply.contentType.orEmpty().lowercase()
+                // Some servers label pictures "application/octet-stream"; the file name decides, and the
+                // picture is checked when it is saved.
+                val pictureAddress = HtmlMeta.looksLikeImageUrl(url) && !type.startsWith("text/")
                 when {
-                    type.startsWith("image/") -> LinkPreview(null, saveImage(reply.stream))
+                    type.startsWith("image/") || pictureAddress -> LinkPreview(null, saveImage(reply.stream))
                     type.startsWith("text/html") || type.isEmpty() -> {
                         val html = readText(reply.stream)
                         val meta = HtmlMeta.parse(html, reply.finalUrl)
-                        val image = meta.imageUrl?.let { secure(it) }?.let { downloadImage(it) }
+                        val image = meta.imageUrl?.let { secure(it) }?.let { downloadImage(it, reply.finalUrl) }
                         LinkPreview(meta.title, image)
                     }
                     else -> LinkPreview(null, null)
@@ -46,9 +49,10 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
         }
     }
 
-    private fun downloadImage(url: String): String? = try {
-        open(url).use { reply ->
-            if (reply.contentType.orEmpty().lowercase().startsWith("image/")) saveImage(reply.stream) else null
+    /** Downloads a page's picture. [referer] is the page, which some picture servers insist on. */
+    private fun downloadImage(url: String, referer: String): String? = try {
+        open(url, referer).use { reply ->
+            if (reply.contentType.orEmpty().lowercase().startsWith("text/")) null else saveImage(reply.stream)
         }
     } catch (e: IOException) {
         null
@@ -101,7 +105,7 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
     }
 
     /** Opens [start], following up to a few redirects (only to https addresses). */
-    private fun open(start: String): Reply {
+    private fun open(start: String, referer: String? = null): Reply {
         var current = start
         repeat(MAX_REDIRECTS + 1) {
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
@@ -109,7 +113,9 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
                 readTimeout = TIMEOUT_MS
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "text/html,image/*;q=0.9,*/*;q=0.5")
+                setRequestProperty("Accept", "text/html,image/avif,image/webp,image/*;q=0.9,*/*;q=0.5")
+                setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+                referer?.let { setRequestProperty("Referer", it) }
             }
             val code = connection.responseCode
             if (code in 300..399) {
@@ -140,6 +146,7 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
         const val MAX_REDIRECTS = 4
         const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
         const val MAX_HTML_BYTES = 512 * 1024
-        const val USER_AGENT = "Mozilla/5.0 (Android) Stackpad/LinkPreview"
+        const val USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
 }

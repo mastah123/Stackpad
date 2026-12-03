@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.stackpad.app.R
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.data.model.TextFont
+import com.stackpad.app.domain.text.MathSymbols
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextLevel
@@ -44,7 +45,7 @@ import com.stackpad.app.data.model.ListKind
 import com.stackpad.app.domain.text.ListMarkers
 import com.stackpad.app.domain.text.isBullet
 
-private enum class OptionRow { PLUS, TEXT, FORMAT, LIST, CARDS }
+private enum class OptionRow { PLUS, TEXT, FORMAT, LIST, CARDS, MATH }
 
 /** The third row that opens above the List row (Bullets, Numbers, Letters) or the + row (Image). */
 private enum class StyleRow { BULLETS, NUMBERS, LETTERS, CHECKLIST, IMAGE }
@@ -69,6 +70,7 @@ fun AddBlockBar(
     onSize: (TextSize) -> Unit,
     onHighlight: (Int) -> Unit,
     onSpacing: (LineSpacing) -> Unit,
+    onInsertSymbol: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var openRow by remember { mutableStateOf<OptionRow?>(null) }
@@ -85,7 +87,7 @@ fun AddBlockBar(
     }
 
     // Text and Format only work with the cursor in a plain text block; close them when it leaves.
-    if (format == null && (openRow == OptionRow.TEXT || openRow == OptionRow.FORMAT)) openRow = null
+    if (format == null && (openRow == OptionRow.TEXT || openRow == OptionRow.FORMAT || openRow == OptionRow.MATH)) openRow = null
 
     Column(modifier = modifier) {
         // The third row (styles, or Gallery and Photo) sits above the option row that opened it.
@@ -186,6 +188,13 @@ fun AddBlockBar(
                     choose { onAddBlock(BlockFactory.code()) }
                 }
             }
+            OptionRow.MATH -> if (format != null) OptionButtons {
+                MathSymbols.ALL.forEach { symbol ->
+                    FormatButton(isSelected = false, description = symbol, onClick = { onInsertSymbol(symbol) }) {
+                        Text(text = symbol, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
             null -> Unit
         }
         Row(
@@ -209,6 +218,9 @@ fun AddBlockBar(
             }
             AddChip(AppIcons.Style, stringResource(R.string.add_cards), selected = openRow == OptionRow.CARDS) {
                 toggle(OptionRow.CARDS)
+            }
+            AddChip(AppIcons.Pi, stringResource(R.string.add_math), enabled = format != null, selected = openRow == OptionRow.MATH) {
+                toggle(OptionRow.MATH)
             }
         }
     }

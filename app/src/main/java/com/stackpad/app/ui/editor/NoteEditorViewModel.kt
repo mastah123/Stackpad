@@ -486,6 +486,16 @@ class NoteEditorViewModel(
         _typingStyles.value = current.filterNot { it in group }.toSet() + listOfNotNull(chosen)
     }
 
+    /** Types [symbol] (a Math chip button) over the selection of the text block being edited. */
+    fun insertSymbol(symbol: String) {
+        val active = _activeText.value ?: return
+        val block = _state.value.blocks.firstOrNull { it.id == active.blockId } as? TextBlock ?: return
+        val (text, caret) = com.stackpad.app.domain.text.MathSymbols.insert(block.text, active.start, active.end, symbol)
+        onTextChanged(active.blockId, text, caret)
+        _activeText.value = ActiveText(active.blockId, caret, caret)
+        mutate(record = false) { it.copy(focusBlockId = active.blockId, focusCaret = caret) }
+    }
+
     /** Line spacing for the lines the selection (or caret) touches. */
     fun setLineSpacing(spacing: LineSpacing) {
         val active = _activeText.value ?: return

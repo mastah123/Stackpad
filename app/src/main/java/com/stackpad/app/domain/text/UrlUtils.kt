@@ -6,7 +6,13 @@ object UrlUtils {
     /** A URL found inside text, covering `[start, end)`. */
     data class UrlMatch(val start: Int, val end: Int, val url: String)
 
-    private val urlRegex = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
+    // https://..., www.... and bare addresses like github.com/user/repo (only common endings, so
+    // "node.js" or "notes.txt" are not taken for links). Not after "@" (emails) or inside a word.
+    private val urlRegex = Regex(
+        """(?i)(?<![@\w./-])(?:(?:https?://|www\.)[^\s<>"]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+""" +
+            """(?:com|org|net|io|dev|app|co|me|ai|edu|gov|info|ly|be|tv|ph|us|uk|de|fr|jp|ru|cn|in|au|ca|xyz|""" +
+            """site|online|page|link|gl|so|sh|to|gg|fm|cc|ws|ink|blog|tech|store)\b(?:[/?#][^\s<>"]*)?)""",
+    )
     private val schemeRegex = Regex("(?i)^[a-z][a-z0-9+.-]*://")
     private val trailingPunctuation = charArrayOf('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'')
 

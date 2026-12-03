@@ -311,6 +311,8 @@
     <string name="widget_locked">Locked</string>
     <string name="widget_latest_label">Latest note</string>
     <string name="add_cards">Cards</string>
+    <string name="add_math">Math</string>
+    <string name="cd_reload_preview">Reload preview</string>
     <string name="msg_note_copied">Note copied to clipboard.</string>
     <string name="cd_sort_checklist">Move done items to the bottom</string>
     <string name="section_all_notes">All notes</string>

@@ -542,6 +542,7 @@ private fun NoteEditorContent(
                         onSize = viewModel::setTextSize,
                         onHighlight = viewModel::setHighlight,
                         onSpacing = viewModel::setLineSpacing,
+                        onInsertSymbol = viewModel::insertSymbol,
                     )
                 }
             }

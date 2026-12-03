@@ -16,7 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open with Stackpad: a `.md`, `.markdown` or `.txt` file opened from a file manager or another app becomes a new note and opens ready to edit; pictures next to the file are left out.
 - LaTeX such as `$x^2$`, `$$\frac{a}{b}$$`, `\(\alpha\)` and `\[ ... \]` is turned into readable symbols (x², a/b, α) when pasted into a text block, shared into Stackpad or imported from Markdown or text. Money like "$5 and $6" is left alone.
 
+- Math chip next to Cards: a row of symbols (², ³, √, π, ∞, ±, ×, ÷, ≠, ≈, ≤, ≥, ∑, ∫, Greek letters, arrows, set signs and more) typed at the cursor or over the selection. Greyed out unless the cursor is in a plain text block, like Text and Format.
+- Web addresses in plain text are found more widely: besides `https://...` and `www....`, bare addresses such as `github.com/user/repo` or `youtu.be/abc` are shown as links and open when tapped. Only common endings count, so `notes.txt`, `node.js` and emails are left alone.
+- Link cards have a Reload preview button.
+
 ### Fixed
+- Link previews: the picture was not showing. The download now looks like a normal browser (so more sites answer), sends the page as referrer, accepts pictures that servers label as generic files, and the card shows the picture at a fixed height.
 - A long note title wraps onto more lines instead of hiding its last words.
 - Tapping below a card that has plain text under it puts the cursor at the start of that text, below the card (it used to jump to the end of the text).
 - Markdown export: special characters (`*`, `_` at the edge of a word, backticks, `~`, `\`) are escaped so the text reads back the same, and a sub-list keeps its nesting.

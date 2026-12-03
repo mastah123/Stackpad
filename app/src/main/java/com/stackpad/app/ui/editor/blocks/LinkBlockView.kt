@@ -73,7 +73,7 @@ fun LinkBlockView(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 180.dp)
+                    .height(160.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(enabled = validUrl != null, role = Role.Button) { onOpen(block.url) },
             )
@@ -117,6 +117,14 @@ fun LinkBlockView(
                     )
                 }
             }
+            SmallIconButton(
+                icon = AppIcons.Refresh,
+                contentDescription = stringResource(R.string.cd_reload_preview),
+                onClick = { onEdit { it.copy(image = null, previewChecked = false) } },
+                enabled = validUrl != null,
+                size = 28.dp,
+                iconSize = 16.dp,
+            )
             SmallIconButton(
                 icon = AppIcons.OpenInNew,
                 contentDescription = stringResource(R.string.cd_open_link),
