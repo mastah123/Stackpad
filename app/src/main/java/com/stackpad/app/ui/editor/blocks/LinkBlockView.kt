@@ -2,7 +2,20 @@ package com.stackpad.app.ui.editor.blocks
 
 import com.stackpad.app.ui.icons.AppIcons
 import com.stackpad.app.ui.theme.BlockAccent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import java.io.File
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -33,6 +46,8 @@ fun LinkBlockView(
     block: LinkBlock,
     onBlockFocused: () -> Unit,
     onEdit: ((LinkBlock) -> LinkBlock) -> Unit,
+    imageFile: File?,
+    onLoadPreview: () -> Unit,
     onOpen: (String) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
@@ -41,7 +56,29 @@ fun LinkBlockView(
     val validUrl = UrlUtils.normalize(block.url)
     val invalid = block.url.isNotBlank() && validUrl == null
 
+    // Fetch the preview a moment after the address stops changing (once per address).
+    LaunchedEffect(block.url, block.previewChecked) {
+        if (validUrl != null && !block.previewChecked) {
+            delay(PREVIEW_DELAY_MS)
+            onLoadPreview()
+        }
+    }
+    val pictureReady = remember(imageFile) { imageFile != null && imageFile.exists() && imageFile.length() > 0 }
+
     BlockSurface(modifier = modifier, accent = BlockAccent.LINK) {
+        if (pictureReady) {
+            AsyncImage(
+                model = imageFile,
+                contentDescription = stringResource(R.string.cd_link_preview),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 180.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = validUrl != null, role = Role.Button) { onOpen(block.url) },
+            )
+            Spacer(Modifier.height(6.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = AppIcons.Link,
@@ -61,7 +98,8 @@ fun LinkBlockView(
                 )
                 InlineTextField(
                     text = block.url,
-                    onTextChange = { text -> onEdit { it.copy(url = text) } },
+                    // A new address means a new preview.
+                    onTextChange = { text -> onEdit { it.copy(url = text, image = null, previewChecked = false) } },
                     placeholder = stringResource(R.string.link_url_hint),
                     textStyle = MaterialTheme.typography.bodySmall.copy(
                         color = if (invalid) colors.error else colors.primary,
@@ -97,3 +135,5 @@ fun LinkBlockView(
         }
     }
 }
+
+private const val PREVIEW_DELAY_MS = 1200L

@@ -155,6 +155,15 @@ object AppIcons {
     /** Lucide "quote". */
     val FormatQuote: ImageVector by lazy { lucide("quote", "M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z", "M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z") }
 
+    /** Lucide "strikethrough". */
+    val FormatStrikethrough: ImageVector by lazy { lucide("strikethrough", "M16 4H9a3 3 0 0 0-2.83 4", "M14 12a4 4 0 0 1 0 8H6", "M4 12L20 12") }
+
+    /** Lucide "list-indent-increase". */
+    val FormatIndentIncrease: ImageVector by lazy { lucide("list-indent-increase", "M21 5H11", "M21 12H11", "M21 19H11", "m3 8 4 4-4 4") }
+
+    /** Lucide "list-indent-decrease". */
+    val FormatIndentDecrease: ImageVector by lazy { lucide("list-indent-decrease", "M21 5H11", "M21 12H11", "M21 19H11", "m7 8-4 4 4 4") }
+
     /** Lucide "underline". */
     val FormatUnderlined: ImageVector by lazy { lucide("underline", "M6 4v6a6 6 0 0 0 12 0V4", "M4 20L20 20") }
 

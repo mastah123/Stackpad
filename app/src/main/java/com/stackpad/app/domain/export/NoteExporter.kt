@@ -19,7 +19,7 @@ import com.stackpad.app.data.model.TextLevel
 import com.stackpad.app.data.model.TextSpan
 import com.stackpad.app.data.model.isBlank
 import com.stackpad.app.domain.formula.SheetEvaluator
-import com.stackpad.app.domain.text.ListMarkers
+import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.domain.text.isBullet
 import com.stackpad.app.domain.text.TextRuns
 import com.stackpad.app.util.formatDuration
@@ -90,15 +90,19 @@ object NoteExporter {
     }
 
     private fun renderList(block: ListBlock, markdown: Boolean): String =
-        block.items.filter { it.text.isNotBlank() }.mapIndexed { index, item ->
-            val marker = when {
-                !markdown -> ListMarkers.label(block.kind, index, item.checked)
-                block.kind.isBullet -> "-"
-                block.kind == ListKind.CHECKBOX -> "- " + ListMarkers.label(block.kind, index, item.checked)
-                else -> ListMarkers.label(block.kind, index)
-            }
-            "$marker ${item.text.trim()}"
-        }.joinToString("\n")
+        block.items.filter { it.text.isNotBlank() }.let { shown ->
+            val labels = ListNesting.labels(block.kind, shown)
+            shown.mapIndexed { index, item ->
+                val marker = when {
+                    !markdown -> labels[index]
+                    block.kind.isBullet -> "-"
+                    block.kind == ListKind.CHECKBOX -> "- " + labels[index]
+                    else -> labels[index]
+                }
+                // Four spaces per level keep numbered sub-items nested in every Markdown reader.
+                "${"    ".repeat(item.indent)}$marker ${item.text.trim()}"
+            }.joinToString("\n")
+        }
 
     private fun renderChecklist(block: ChecklistBlock, markdown: Boolean): String {
         val lines = ArrayList<String>()
@@ -144,12 +148,13 @@ object NoteExporter {
         return "$fence\n${text.trimEnd()}\n$fence"
     }
 
-    /** Wraps styled ranges in Markdown markers (`**`, `*`) and `<u>` for underline. */
+    /** Wraps styled ranges in Markdown markers (`**`, `*`, `~~`) and `<u>` for underline; characters that mean Markdown are escaped. */
     internal fun applySpans(text: String, spans: List<TextSpan>): String {
-        if (text.isEmpty() || spans.isEmpty()) return text
+        if (text.isEmpty()) return text
+        if (spans.isEmpty()) return escape(text)
         val valid = spans.map { TextSpan(it.start.coerceIn(0, text.length), it.end.coerceIn(0, text.length), it.type) }
             .filter { it.start < it.end }
-        if (valid.isEmpty()) return text
+        if (valid.isEmpty()) return escape(text)
 
         val cuts = (valid.flatMap { listOf(it.start, it.end) } + 0 + text.length).toSortedSet().toList()
         data class Segment(var start: Int, var end: Int, val styles: Set<SpanType>)
@@ -167,11 +172,23 @@ object NoteExporter {
             if (seg.styles.isEmpty() || piece.isBlank()) return@joinToString piece
             val lead = piece.takeWhile { it.isWhitespace() }
             val trail = piece.takeLastWhile { it.isWhitespace() }
-            var core = piece.trim()
+            var core = escape(piece.trim())
+            if (SpanType.STRIKE in seg.styles) core = "~~$core~~"
             if (SpanType.ITALIC in seg.styles) core = "*$core*"
             if (SpanType.BOLD in seg.styles) core = "**$core**"
             if (SpanType.UNDERLINE in seg.styles) core = "<u>$core</u>"
             lead + core + trail
         }
+    }
+
+    /** Escapes `\\`, `*`, backticks, `~` and `_` at the edge of a word, so the text reads back the same. */
+    internal fun escape(text: String): String {
+        val sb = StringBuilder()
+        text.forEachIndexed { i, c ->
+            val intraword = c == '_' && i > 0 && i < text.lastIndex && text[i - 1].isLetterOrDigit() && text[i + 1].isLetterOrDigit()
+            if ((c in "\\*`~" || c == '_') && !intraword) sb.append('\\')
+            sb.append(c)
+        }
+        return sb.toString()
     }
 }

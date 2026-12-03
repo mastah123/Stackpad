@@ -37,5 +37,6 @@ fun Block.mediaFileName(): String? = when (this) {
 fun Block.mediaFileNames(): List<String> = when (this) {
     is ImageBlock -> listOfNotNull(fileName, originalFileName)
     is AudioBlock -> listOf(fileName)
+    is LinkBlock -> listOfNotNull(image)
     else -> emptyList()
 }

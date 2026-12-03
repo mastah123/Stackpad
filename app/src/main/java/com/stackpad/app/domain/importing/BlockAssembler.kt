@@ -36,11 +36,13 @@ class BlockAssembler {
 
     fun text(plain: String, level: TextLevel = TextLevel.PARAGRAPH) = text(StyledText(plain.trim()), level)
 
-    fun listItem(kind: ListKind, text: String) {
+    /** A sub-item ([indent] above 0) joins the open list whatever its marker; with no open list it starts one. */
+    fun listItem(kind: ListKind, text: String, indent: Int = 0) {
         if (text.isBlank()) return
-        if (tasks.isNotEmpty() || (listKind != null && listKind != kind)) flushLists()
-        listKind = kind
-        listItems += ListItem(BlockFactory.newId(), text.trim())
+        val nested = indent > 0 && listKind != null && tasks.isEmpty()
+        if (!nested && (tasks.isNotEmpty() || (listKind != null && listKind != kind))) flushLists()
+        if (!nested) listKind = kind
+        listItems += ListItem(BlockFactory.newId(), text.trim(), indent = if (nested) minOf(indent, (listItems.lastOrNull()?.indent ?: 0) + 1) else 0)
     }
 
     fun task(text: String, checked: Boolean) {

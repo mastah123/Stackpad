@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-03
+
+### Added
+- Nested sub-lists: bullet, numbered, letter and checkbox lists can be indented up to four levels. The item you are editing shows indent and outdent buttons; Backspace at the start of a sub-item moves it back out. Numbers and letters restart under each parent. Indentation is kept in exports (PDF, image, text, Markdown) and previews; the task checklist card stays flat.
+- Strikethrough in the text options row (between underline and the end), kept in Markdown (`~~text~~`), previews, PDF and image exports.
+- Link previews: a link card shows the page's picture and fills in its title when empty, or shows the picture when the address is an image. The picture is downloaded once and saved with the note (and its backups). Needs internet only for that; the app now asks for the Internet permission. Only https is used (a plain http address is tried as https).
+- Open with Stackpad: a `.md`, `.markdown` or `.txt` file opened from a file manager or another app becomes a new note and opens ready to edit; pictures next to the file are left out.
+- LaTeX such as `$x^2$`, `$$\frac{a}{b}$$`, `\(\alpha\)` and `\[ ... \]` is turned into readable symbols (x², a/b, α) when pasted into a text block, shared into Stackpad or imported from Markdown or text. Money like "$5 and $6" is left alone.
+
+### Fixed
+- A long note title wraps onto more lines instead of hiding its last words.
+- Tapping below a card that has plain text under it puts the cursor at the start of that text, below the card (it used to jump to the end of the text).
+- Markdown export: special characters (`*`, `_` at the edge of a word, backticks, `~`, `\`) are escaped so the text reads back the same, and a sub-list keeps its nesting.
+- Markdown import reads strikethrough and nested lists, and keeps bold, italic and underline.
+
+### Removed
+- The X on lists (the list goes away when you Backspace its last empty item, or use Select blocks).
+
 ## [2.22.1] - 2026-11-25
 
 ### Changed

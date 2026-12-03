@@ -24,6 +24,8 @@ import com.stackpad.app.data.importing.Importers
 import com.stackpad.app.data.importing.KeepImporter
 import com.stackpad.app.data.importing.PdfImporter
 import com.stackpad.app.data.importing.TextFileImporter
+import com.stackpad.app.data.share.OpenedFileNoteCreator
+import com.stackpad.app.data.link.LinkPreviewFetcher
 import com.stackpad.app.data.media.ImageEditSaver
 import com.stackpad.app.data.media.MediaStorage
 import com.stackpad.app.data.media.ThumbnailStore
@@ -52,6 +54,7 @@ class AppContainer(context: Context) {
             .build()
 
     val mediaStorage = MediaStorage(appContext)
+    val linkPreviewFetcher = LinkPreviewFetcher(mediaStorage)
     val thumbnailStore = ThumbnailStore(appContext, mediaStorage)
     val imageEditSaver = ImageEditSaver(mediaStorage)
     val repository = NoteRepository(
@@ -93,6 +96,7 @@ class AppContainer(context: Context) {
     )
 
     val sharedNoteCreator = SharedNoteCreator(repository, mediaStorage)
+    val openedFileNoteCreator = OpenedFileNoteCreator(appContext, repository)
 
     val pictureTextReader = PictureTextReader()
 

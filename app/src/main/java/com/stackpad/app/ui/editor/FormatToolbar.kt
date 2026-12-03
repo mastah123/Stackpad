@@ -38,6 +38,7 @@ data class FormatState(
     val bold: Boolean,
     val italic: Boolean,
     val underline: Boolean,
+    val strike: Boolean,
     val look: TextLookState,
 )
 
@@ -73,6 +74,11 @@ fun FormatButtons(
             description = stringResource(R.string.cd_underline),
             onClick = { onToggleSpan(SpanType.UNDERLINE) },
         ) { FormatIcon(AppIcons.FormatUnderlined) }
+        FormatButton(
+            isSelected = state.strike,
+            description = stringResource(R.string.cd_strikethrough),
+            onClick = { onToggleSpan(SpanType.STRIKE) },
+        ) { FormatIcon(AppIcons.FormatStrikethrough) }
 }
 
 @Composable

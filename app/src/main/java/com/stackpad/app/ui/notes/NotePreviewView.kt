@@ -131,7 +131,7 @@ private fun PreviewItem(item: DocItem) {
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
-        is DocItem.Row -> Row {
+        is DocItem.Row -> Row(Modifier.padding(start = (item.indent * 12).dp)) {
             Text(item.marker, style = body, color = colors.primary, modifier = Modifier.width(20.dp))
             Text(item.text, style = body, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -290,6 +290,7 @@ private fun styled(text: String, spans: List<TextSpan>): AnnotatedString = build
                     SpanType.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
                     SpanType.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
                     SpanType.UNDERLINE -> SpanStyle(textDecoration = TextDecoration.Underline)
+                    SpanType.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
                     else -> SpanStyle() // headings are separate lines in previews
                 },
                 start,

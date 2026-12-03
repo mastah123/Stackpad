@@ -37,12 +37,15 @@
     <string name="cd_remove_checklist">Remove task list</string>
     <string name="cd_remove_image">Remove image</string>
     <string name="cd_remove_link">Remove link</string>
-    <string name="cd_remove_list">Remove list</string>
     <string name="cd_remove_prompt">Remove prompt</string>
     <string name="cd_remove_table">Remove table</string>
     <string name="cd_stop_recording">Stop and save recording</string>
     <string name="cd_theme">Change theme</string>
     <string name="cd_underline">Underline</string>
+    <string name="cd_strikethrough">Strikethrough</string>
+    <string name="cd_link_preview">Link preview picture</string>
+    <string name="cd_indent">Indent item</string>
+    <string name="cd_outdent">Outdent item</string>
     <string name="cd_unpin">Unpin note</string>
     <string name="checklist_add_item">Add item</string>
     <string name="checklist_progress" formatted="true">%1$d/%2$d · %3$d%%</string>
@@ -269,6 +272,7 @@
     <string name="msg_auto_backup_ok">Backup saved to the folder</string>
     <string name="msg_auto_backup_failed">Backup failed. Pick the folder again and retry.</string>
     <string name="msg_archive_locked" formatted="true">%1$d locked left out.</string>
+    <string name="msg_open_file_failed">Could not open that file (it may be empty or larger than 2 MB)</string>
     <string name="msg_share_nothing">Nothing to save from that share</string>
     <plurals name="msg_archive_exported">
         <item quantity="one">Exported %d note.</item>

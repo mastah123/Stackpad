@@ -12,7 +12,7 @@ sealed interface DocItem {
     data class Paragraph(val text: String, val spans: List<TextSpan> = emptyList()) : DocItem
 
     /** A list row. [marker] is `•`, `1.` or `a.`; [markerChars] is the longest marker in its list, which sets the marker column's width. */
-    data class Row(val marker: String, val text: String, val markerChars: Int = marker.length) : DocItem
+    data class Row(val marker: String, val text: String, val markerChars: Int = marker.length, val indent: Int = 0) : DocItem
 
     /** A whole checklist, drawn as one green card with real boxes. */
     data class Checklist(val title: String, val tasks: List<Task>) : DocItem {

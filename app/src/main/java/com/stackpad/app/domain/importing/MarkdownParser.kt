@@ -1,5 +1,7 @@
 package com.stackpad.app.domain.importing
 
+import com.stackpad.app.domain.text.LatexSymbols
+import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.data.model.Block
 import com.stackpad.app.data.model.ListKind
 import com.stackpad.app.data.model.TextLevel
@@ -30,6 +32,7 @@ object MarkdownParser {
         var title = front.title
         val paragraph = ArrayList<String>()
         var lastItemIsTask = false
+        val levelStack = ArrayList<Int>() // indentation widths of the open list levels
         var hasItem = false
 
         fun flushParagraph() {
@@ -53,6 +56,7 @@ object MarkdownParser {
                 line.isBlank() -> {
                     flushParagraph()
                     hasItem = false
+                    levelStack.clear()
                 }
                 heading.matches(line) -> {
                     flushParagraph()
@@ -103,14 +107,15 @@ object MarkdownParser {
                 }
                 listItem.matches(line) -> {
                     flushParagraph()
-                    val (_, marker, rest) = listItem.find(line)!!.destructured
+                    val (leading, marker, rest) = listItem.find(line)!!.destructured
+                    val level = nestingLevel(levelStack, leading)
                     val task = taskItem.find(rest)
                     if (task != null) {
                         assembler.task(inline(task.groupValues[2]).text, task.groupValues[1] != " ")
                         lastItemIsTask = true
                     } else {
                         val kind = if (marker.first().isDigit()) ListKind.NUMBERED else ListKind.BULLET
-                        assembler.listItem(kind, inline(rest).text)
+                        assembler.listItem(kind, inline(rest).text, level)
                         lastItemIsTask = false
                     }
                     hasItem = true
@@ -122,6 +127,7 @@ object MarkdownParser {
                 }
                 else -> {
                     hasItem = false
+                    levelStack.clear()
                     paragraph += line.trimEnd()
                 }
             }
@@ -129,6 +135,17 @@ object MarkdownParser {
         }
         flushParagraph()
         return Result(title?.takeIf { it.isNotBlank() }, front.tags, assembler.build())
+    }
+
+    /** The nesting level of a list line with this leading whitespace, given the widths of the levels open so far. */
+    private fun nestingLevel(stack: MutableList<Int>, leading: String): Int {
+        val width = leading.fold(0) { sum, c -> sum + if (c == '\t') 4 else 1 }
+        while (stack.isNotEmpty() && stack.last() >= width) {
+            if (stack.last() == width) break
+            stack.removeAt(stack.lastIndex)
+        }
+        if (stack.isEmpty() || stack.last() < width) stack += width
+        return (stack.size - 1).coerceAtMost(ListNesting.MAX_INDENT)
     }
 
     private fun image(assembler: BlockAssembler, alt: String, target: String) {
@@ -165,16 +182,17 @@ object MarkdownParser {
     /** Inline Markdown to styled text: bold, italic, underline; links become "text (url)". */
     fun inline(source: String): StyledText {
         val out = StyledTextBuilder()
-        scan(source, out, bold = false, italic = false, underline = false)
+        // Math from AI chats ($x^2$, \( ... \)) becomes readable symbols before the Markdown marks are read.
+        scan(LatexSymbols.convert(source), out, bold = false, italic = false, underline = false, strike = false)
         return out.build()
     }
 
     private const val ESCAPABLE = "\\`*_{}[]()#+-.!|~<>"
 
-    private fun scan(src: String, out: StyledTextBuilder, bold: Boolean, italic: Boolean, underline: Boolean) {
+    private fun scan(src: String, out: StyledTextBuilder, bold: Boolean, italic: Boolean, underline: Boolean, strike: Boolean) {
         val plain = StringBuilder()
         fun flush() {
-            if (plain.isNotEmpty()) { out.append(plain.toString(), bold, italic, underline); plain.clear() }
+            if (plain.isNotEmpty()) { out.append(plain.toString(), bold, italic, underline, strike); plain.clear() }
         }
         var i = 0
         while (i < src.length) {
@@ -184,18 +202,18 @@ object MarkdownParser {
                 src.startsWith("**", i) || src.startsWith("__", i) -> {
                     val delimiter = src.substring(i, i + 2)
                     val end = src.indexOf(delimiter, i + 2)
-                    if (end > i + 2) { flush(); scan(src.substring(i + 2, end), out, true, italic, underline); i = end + 2 }
+                    if (end > i + 2) { flush(); scan(src.substring(i + 2, end), out, true, italic, underline, strike); i = end + 2 }
                     else { plain.append(delimiter); i += 2 }
                 }
                 src.startsWith("~~", i) -> {
                     val end = src.indexOf("~~", i + 2)
-                    if (end > i + 2) { flush(); scan(src.substring(i + 2, end), out, bold, italic, underline); i = end + 2 }
+                    if (end > i + 2) { flush(); scan(src.substring(i + 2, end), out, bold, italic, underline, true); i = end + 2 }
                     else { plain.append("~~"); i += 2 }
                 }
                 (c == '*' || (c == '_' && (i == 0 || !src[i - 1].isLetterOrDigit()))) &&
                     i + 1 < src.length && !src[i + 1].isWhitespace() -> {
                     val end = closer(src, c, i + 1)
-                    if (end > i + 1) { flush(); scan(src.substring(i + 1, end), out, bold, true, underline); i = end + 1 }
+                    if (end > i + 1) { flush(); scan(src.substring(i + 1, end), out, bold, true, underline, strike); i = end + 1 }
                     else { plain.append(c); i++ }
                 }
                 c == '`' -> {
@@ -204,7 +222,7 @@ object MarkdownParser {
                 }
                 src.startsWith("<u>", i) -> {
                     val end = src.indexOf("</u>", i + 3)
-                    if (end > 0) { flush(); scan(src.substring(i + 3, end), out, bold, italic, true); i = end + 4 }
+                    if (end > 0) { flush(); scan(src.substring(i + 3, end), out, bold, italic, true, strike); i = end + 4 }
                     else { plain.append("<u>"); i += 3 }
                 }
                 src.startsWith("![", i) || c == '[' -> i = link(src, i, plain)

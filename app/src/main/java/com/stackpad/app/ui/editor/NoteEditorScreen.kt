@@ -452,6 +452,7 @@ private fun NoteEditorContent(
                 bold = hasStyle(SpanType.BOLD),
                 italic = hasStyle(SpanType.ITALIC),
                 underline = hasStyle(SpanType.UNDERLINE),
+                strike = hasStyle(SpanType.STRIKE),
             )
         }
     }
@@ -571,7 +572,8 @@ private fun NoteEditorContent(
                         onTextChange = viewModel::setTitle,
                         placeholder = remember(state.createdAt) { com.stackpad.app.domain.notes.AutoTitle.of(state.createdAt) },
                         textStyle = MaterialTheme.typography.headlineSmall,
-                        singleLine = true,
+                        // Wraps onto more lines, so a long title never hides its last words.
+                        singleLine = false,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Next,

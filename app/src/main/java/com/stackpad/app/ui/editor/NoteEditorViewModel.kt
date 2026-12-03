@@ -16,6 +16,7 @@ import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.NoteVersion
 import com.stackpad.app.data.model.TextBlock
 import com.stackpad.app.data.model.LineSpacing
+import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.TextFont
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.domain.text.FormatSpans
@@ -154,7 +155,7 @@ class NoteEditorViewModel(
 
     // region Editing
 
-    fun setTitle(title: String) = mutate(coalesceKey = "title") { it.copy(title = title) }
+    fun setTitle(title: String) = mutate(coalesceKey = "title") { it.copy(title = title.replace('\n', ' ')) }
 
     fun togglePin() = mutate(record = false) { it.copy(pinned = !it.pinned) }
 
@@ -254,16 +255,54 @@ class NoteEditorViewModel(
     }
 
     /**
-     * Tapping the space below a block: puts the cursor in the text block that follows it, or adds a
+     * Tapping the space below a block: puts the cursor at the start of the text block that follows it, or adds a
      * blank text block there when the next block is not text. A text block is just focused.
      */
+    private val previewing = HashSet<String>()
+
+    /**
+     * Fetches the preview (title and picture) of the link block [id] once, and saves the picture
+     * with the note. Does nothing offline; it is tried again the next time the link is shown.
+     */
+    fun loadLinkPreview(id: String) {
+        val block = _state.value.blocks.firstOrNull { it.id == id } as? LinkBlock ?: return
+        val url = com.stackpad.app.domain.text.UrlUtils.normalize(block.url) ?: return
+        if (block.previewChecked || !previewing.add(id)) return
+        viewModelScope.launch {
+            val preview = container.linkPreviewFetcher.fetch(url)
+            previewing.remove(id)
+            if (preview == null) return@launch
+            val current = _state.value.blocks.firstOrNull { it.id == id } as? LinkBlock
+            if (current == null || current.url != block.url) {
+                preview.imageFile?.let(media::delete)
+                return@launch
+            }
+            mutate(record = false) { s ->
+                s.copy(blocks = s.blocks.map {
+                    if (it.id == id && it is LinkBlock) {
+                        it.image?.takeIf { old -> old != preview.imageFile }?.let(media::delete)
+                        it.copy(
+                            title = it.title.ifBlank { preview.title.orEmpty() },
+                            image = preview.imageFile,
+                            previewChecked = true,
+                        )
+                    } else {
+                        it
+                    }
+                })
+            }
+        }
+    }
+
     fun addTextBelow(id: String) {
         val blocks = _state.value.blocks
         val index = blocks.indexOfFirst { it.id == id }
         if (index < 0) return
         val target = blocks[index].takeIf { it is TextBlock } ?: blocks.getOrNull(index + 1)?.takeIf { it is TextBlock }
         if (target != null) {
-            mutate(record = false) { it.copy(focusBlockId = target.id, focusCaret = null) }
+            // Under a card the caret goes to the start of the text below it, not past that text.
+            val caret = if (target.id == id) null else 0
+            mutate(record = false) { it.copy(focusBlockId = target.id, focusCaret = caret) }
             lastFocusedId = target.id
             return
         }

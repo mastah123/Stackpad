@@ -57,7 +57,7 @@ import com.stackpad.app.R
 import com.stackpad.app.data.model.BlockFactory
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.ListItem
-import com.stackpad.app.domain.text.ListMarkers
+import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.ui.components.SmallIconButton
 
 /**
@@ -81,23 +81,26 @@ fun ListBlockView(
     val measurer = rememberTextMeasurer()
     val markerStyle = MaterialTheme.typography.bodyMedium
     val density = LocalDensity.current
+    val labels = ListNesting.labels(block.kind, block.items)
     val markerWidth = if (block.kind.isBullet) {
         BULLET_COLUMN
     } else if (block.kind == ListKind.CHECKBOX) {
         CHECKBOX_COLUMN
     } else {
-        val widest = block.items.indices.maxOfOrNull {
-            measurer.measure(ListMarkers.label(block.kind, it), markerStyle).size.width
-        } ?: 0
+        val widest = labels.maxOfOrNull { measurer.measure(it, markerStyle).size.width } ?: 0
         with(density) { widest.toDp() } + MARKER_GAP
     }
 
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    run {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             block.items.forEachIndexed { index, item ->
                 ListItemRow(
                     kind = block.kind,
-                    marker = ListMarkers.label(block.kind, index),
+                    marker = labels[index],
+                    canIndent = ListNesting.canIndent(block.items, index),
+                    canOutdent = ListNesting.canOutdent(block.items, index),
+                    onIndent = { onEdit { b -> b.copy(items = ListNesting.indent(b.items, b.items.indexOfFirst { it.id == item.id })) } },
+                    onOutdent = { onEdit { b -> b.copy(items = ListNesting.outdent(b.items, b.items.indexOfFirst { it.id == item.id })) } },
                     markerWidth = markerWidth,
                     item = item,
                     onToggleChecked = {
@@ -109,7 +112,7 @@ fun ListBlockView(
                         onEdit { b -> b.copy(items = b.items.map { if (it.id == item.id) it.copy(text = text) else it }) }
                     },
                     onSplit = { before, after ->
-                        val newItem = ListItem(BlockFactory.newId(), after)
+                        val newItem = ListItem(BlockFactory.newId(), after, indent = item.indent)
                         pendingFocusId = newItem.id
                         onEdit { b ->
                             val at = b.items.indexOfFirst { it.id == item.id }
@@ -137,13 +140,6 @@ fun ListBlockView(
                 }
             }
         }
-        SmallIconButton(
-            icon = AppIcons.Close,
-            contentDescription = stringResource(R.string.cd_remove_list),
-            onClick = onRemove,
-            size = 28.dp,
-            iconSize = 16.dp,
-        )
     }
 
     // Focus a freshly created block, or an item created by Enter / revealed by Backspace.
@@ -167,6 +163,10 @@ private fun ListItemRow(
     marker: String,
     markerWidth: Dp,
     item: ListItem,
+    canIndent: Boolean,
+    canOutdent: Boolean,
+    onIndent: () -> Unit,
+    onOutdent: () -> Unit,
     onToggleChecked: () -> Unit,
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
@@ -190,7 +190,7 @@ private fun ListItemRow(
         if (value.text != item.text) value = TextFieldValue(item.text, TextRange(item.text.length))
     }
 
-    Row(verticalAlignment = Alignment.Top) {
+    Row(modifier = Modifier.padding(start = (item.indent * INDENT_STEP_DP).dp), verticalAlignment = Alignment.Top) {
         if (tickable) {
             Box(
                 modifier = Modifier
@@ -246,10 +246,12 @@ private fun ListItemRow(
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .keepCaretVisible(value.selection, layout, focused)
                 .onPreviewKeyEvent { event ->
-                    if (event.key == Key.Backspace &&
-                        event.type == KeyEventType.KeyDown &&
-                        value.text.isEmpty()
-                    ) {
+                    val backspace = event.key == Key.Backspace && event.type == KeyEventType.KeyDown
+                    if (backspace && item.indent > 0 && value.selection.collapsed && value.selection.start == 0) {
+                        // Backspace at the start of a sub-item moves it back out one level.
+                        onOutdent()
+                        true
+                    } else if (backspace && value.text.isEmpty()) {
                         onBackspaceWhenEmpty()
                         true
                     } else {
@@ -261,9 +263,29 @@ private fun ListItemRow(
             cursorBrush = SolidColor(colors.primary),
             onTextLayout = { layout = it },
         )
+        // Indent buttons for the item being edited.
+        if (focused) {
+            SmallIconButton(
+                icon = AppIcons.FormatIndentDecrease,
+                contentDescription = stringResource(R.string.cd_outdent),
+                onClick = onOutdent,
+                enabled = canOutdent,
+                size = 28.dp,
+                iconSize = 16.dp,
+            )
+            SmallIconButton(
+                icon = AppIcons.FormatIndentIncrease,
+                contentDescription = stringResource(R.string.cd_indent),
+                onClick = onIndent,
+                enabled = canIndent,
+                size = 28.dp,
+                iconSize = 16.dp,
+            )
+        }
     }
 }
 
+private const val INDENT_STEP_DP = 20
 private val MARKER_GAP = 8.dp
 private val BULLET_COLUMN = 16.dp
 private val CHECKBOX_COLUMN = 28.dp

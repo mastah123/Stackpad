@@ -36,6 +36,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.em
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.domain.text.FormatSpans
+import com.stackpad.app.domain.text.LatexSymbols
 import com.stackpad.app.ui.theme.TextHighlights
 import com.stackpad.app.ui.theme.family
 import com.stackpad.app.data.model.SpanType
@@ -118,7 +119,10 @@ fun TextBlockView(
 
     BasicTextField(
         value = value,
-        onValueChange = { updated ->
+        onValueChange = { pasted ->
+            // Pasted AI text with LaTeX ($x^2$) becomes readable symbols (x²).
+            val math = LatexSymbols.convertPaste(value.text, pasted.text, pasted.selection.end)
+            val updated = if (math == null) pasted else TextFieldValue(math.first, TextRange(math.second))
             val textChanged = updated.text != value.text
             value = updated
             if (textChanged) onTextChange(updated.text, updated.selection.end)

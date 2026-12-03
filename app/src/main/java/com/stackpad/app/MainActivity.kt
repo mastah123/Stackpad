@@ -42,6 +42,7 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) {
             noteToOpen = noteFrom(intent)
             receiveShare(intent)
+            receiveOpenedFile(intent)
         }
 
         setContent {
@@ -99,6 +100,7 @@ class MainActivity : FragmentActivity() {
         setIntent(intent)
         noteFrom(intent)?.let { noteToOpen = it }
         receiveShare(intent)
+        receiveOpenedFile(intent)
     }
 
     /** Saves content shared from another app as a new note and opens it. */
@@ -111,6 +113,23 @@ class MainActivity : FragmentActivity() {
             val id = creator.create(share.subject, share.text, share.pictures)
             if (id == null) {
                 Toast.makeText(this@MainActivity, R.string.msg_share_nothing, Toast.LENGTH_SHORT).show()
+            } else {
+                noteToOpen = id
+            }
+        }
+    }
+
+    /** Saves a Markdown or text file opened with Stackpad as a new note and opens it. */
+    private fun receiveOpenedFile(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        // Handled once: a recreated activity must not save the same file again.
+        intent.action = null
+        val creator = (application as StackpadApp).container.openedFileNoteCreator
+        lifecycleScope.launch {
+            val id = creator.create(uri)
+            if (id == null) {
+                Toast.makeText(this@MainActivity, R.string.msg_open_file_failed, Toast.LENGTH_SHORT).show()
             } else {
                 noteToOpen = id
             }

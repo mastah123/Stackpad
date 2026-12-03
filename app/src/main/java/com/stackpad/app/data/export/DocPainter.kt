@@ -12,6 +12,7 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import com.stackpad.app.data.media.BitmapLoader
@@ -101,6 +102,7 @@ class DocPainter(
                 SpanType.BOLD -> StyleSpan(Typeface.BOLD)
                 SpanType.ITALIC -> StyleSpan(Typeface.ITALIC)
                 SpanType.UNDERLINE -> UnderlineSpan()
+                SpanType.STRIKE -> StrikethroughSpan()
                 else -> return@forEach // headings are separate lines in exports
             }
             out.setSpan(what, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -151,9 +153,10 @@ class DocPainter(
      * (8 per character plus 8, like the editor), so long items wrap under the text, not the marker.
      */
     private fun row(item: DocItem.Row): PreparedItem {
+        val inset = (item.indent * 16 * unit * textScale).toInt()
         val markerColumn = ((item.markerChars * 8 + 8) * unit * textScale).toInt()
         val markerGap = (6 * unit).toInt()
-        val body = layout(item.text.ifEmpty { " " }, paint(BODY), (width - markerColumn).coerceAtLeast(1))
+        val body = layout(item.text.ifEmpty { " " }, paint(BODY), (width - inset - markerColumn).coerceAtLeast(1))
         val marker = TextPaint(paint(BODY, muted)).let { p ->
             StaticLayout.Builder.obtain(item.marker, 0, item.marker.length, p, (markerColumn - markerGap).coerceAtLeast(1))
                 .setIncludePad(false)
@@ -161,8 +164,9 @@ class DocPainter(
                 .build()
         }
         return PreparedItem(maxOf(body.height, marker.height)) { canvas ->
-            marker.draw(canvas)
             canvas.save()
+            canvas.translate(inset.toFloat(), 0f)
+            marker.draw(canvas)
             canvas.translate(markerColumn.toFloat(), 0f)
             body.draw(canvas)
             canvas.restore()

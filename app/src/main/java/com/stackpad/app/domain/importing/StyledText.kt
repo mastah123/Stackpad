@@ -3,7 +3,7 @@ package com.stackpad.app.domain.importing
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextSpan
 
-/** Text with bold, italic and underline ranges, as stored in a text block. */
+/** Text with bold, italic, underline and strikethrough ranges, as stored in a text block. */
 data class StyledText(val text: String, val spans: List<TextSpan> = emptyList()) {
     val isBlank: Boolean get() = text.isBlank()
 }
@@ -15,7 +15,7 @@ class StyledTextBuilder {
 
     val length: Int get() = text.length
 
-    fun append(piece: String, bold: Boolean = false, italic: Boolean = false, underline: Boolean = false) {
+    fun append(piece: String, bold: Boolean = false, italic: Boolean = false, underline: Boolean = false, strike: Boolean = false) {
         if (piece.isEmpty()) return
         val start = text.length
         text.append(piece)
@@ -23,6 +23,7 @@ class StyledTextBuilder {
         if (bold) addSpan(start, end, SpanType.BOLD)
         if (italic) addSpan(start, end, SpanType.ITALIC)
         if (underline) addSpan(start, end, SpanType.UNDERLINE)
+        if (strike) addSpan(start, end, SpanType.STRIKE)
     }
 
     private fun addSpan(start: Int, end: Int, type: SpanType) {

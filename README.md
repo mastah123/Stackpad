@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/mastah123/stackpad/actions/workflows/android.yml"><img alt="Build" src="https://github.com/mastah123/stackpad/actions/workflows/android.yml/badge.svg"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-2.22.1-4F46E5">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.23.0-4F46E5">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
@@ -47,7 +47,9 @@ Also:
 - **Version history**: the note menu's **Version history** lists earlier versions of the note (about one every 10 minutes of editing, up to 20 per note). Open one to see it, then restore it; the current text is kept as a version first and Undo brings it back. History is not part of backups.
 - **Quick Settings tile**: add the "New note" tile from your phone's Quick Settings editor to open a blank note in one tap. The home-screen widget also has a new-note button.
 - **Text runs**: plain text lines live in one block, so you can select and copy many lines at once. Any line can be a heading (H1 to H3). A table, list, picture or card ends a run: text, then a table, then text is three blocks. Inserting a block in the middle of text splits it at the cursor, and removing a block between two texts joins them. In block selection, "Select everything between" fills the gap between the first and last selected block.
-- **Share into Stackpad**: choose Stackpad in another app's share menu to save text, links or pictures as a new note (web addresses become link cards; a shared page title becomes the note title).
+- **Share into Stackpad**: choose Stackpad in another app's share menu to save text, links or pictures as a new note (web addresses become link cards; a shared page title becomes the note title). **Open with Stackpad**: a `.md`, `.markdown` or `.txt` file opened from a file manager or another app becomes a new note, with its formatting.
+- **Link previews**: a link card shows the page's title and picture, or the picture itself when the address is an image. The picture is downloaded once and saved with the note. This is the only thing that uses the internet (the app asks for the Internet permission only for this).
+- **Markdown**: bold, italic, underline, ~~strikethrough~~, headings, nested lists, tables, quotes and code are written when you share or export as Markdown and read back when you import or open a `.md` file. Math from AI chats (`$x^2$`, `\(\alpha\)`, `\frac{a}{b}`) is turned into readable symbols (x², α, a/b) when you paste it, share it in or import it.
 - **Export all notes as Markdown** (Settings): one zip with a `.md` file per note, a folder per Stackpad folder and a shared `media/` folder with pictures. Locked and trashed notes are left out; audio is not included.
 - **Automatic backup** (Settings): pick a folder and a daily or weekly schedule; Stackpad writes `stackpad-auto-<date>.zip` there and keeps the last 7. "Back up now" runs it on demand. Android decides the exact time, and backups are not encrypted.
 - The add bar groups blocks: **+** (image, camera, audio, link, table, divider), Text, List, Cards, Tag.

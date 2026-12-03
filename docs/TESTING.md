@@ -376,6 +376,18 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Editor and Markdown (2.23.0)
+- [ ] Type a very long note title: it wraps onto more lines and the last words stay visible. Enter/Next moves to the text.
+- [ ] Lists have no X. Backspace on the last empty item removes the list.
+- [ ] Tap an item in a list: indent and outdent arrows appear at its end (disabled when not allowed: the first item cannot be indented, an item goes at most one level under the one above). Indent a middle item that has sub-items: they move with it. Four levels at most. Numbers restart under each parent (1. 2. then 1. 2.). Enter on a sub-item makes another at the same level. Backspace at the start of a sub-item outdents it. Works in bullets, numbers, letters and checkbox lists; the task checklist card has no indent.
+- [ ] Share > PDF/Image and the Home preview show the indentation; Share as Markdown and text show it with spaces.
+- [ ] Text row: Strikethrough works on selected text and as a typing style, like bold. Share as Markdown writes `~~text~~`; importing that Markdown file brings the strikethrough back.
+- [ ] Put a card (table) with a text line below it. Tap the small space under the card: the cursor is at the start of that text line, not at its end.
+- [ ] Add a link card with the address of a web page (https): after a moment its picture appears above the title and the empty title fills in. Add a link to a direct image address (.jpg/.png): the picture shows. Turn on airplane mode, add another link: nothing breaks and the preview appears the next time you open the note online. Change the address: the old picture goes and a new one loads. Back up and restore: the preview picture is still there offline. Remove a link card: the picture is cleaned up.
+- [ ] From a file manager open a `.md` file with Stackpad (Open with): a new note opens with the title, bold/italic/strikethrough, headings, nested lists, tables and quotes. Same for a `.txt` file. A file larger than 2 MB shows a message and saves nothing. Opening the same file twice makes two notes.
+- [ ] Paste text from an AI chat that has `$E = mc^2$`, `$$\frac{a}{b}$$`, `\(\alpha \leq \beta\)` into a text block: it turns into `E = mc²`, `a/b`, `α ≤ β`. Typing a `$` by hand changes nothing. "It costs $5 and $6" stays as it is. Share the same text into Stackpad: converted too.
+- [ ] Markdown share/export of a note with bold, italic, underline, strikethrough, a heading, `5 * 3` and `snake_case`: opens in another Markdown reader with the same formatting, and importing it back keeps the text and styles.
+
 ### Changes list (2.22.0)
 - [ ] The editor's 3-dot sheet and the Home note ⋮ sheet open fully expanded. Home sheet: Pin, Archive, Duplicate, Add to home, Move to folder, Move to trash, Add tag (toggle, New tag) and Add color all work; the note updates behind the sheet. Folder, tag and search lists use the same sheet.
 - [ ] There is no Templates or Save template anywhere (editor sheet, README, menus).

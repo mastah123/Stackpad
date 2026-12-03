@@ -8,6 +8,7 @@ import com.stackpad.app.data.model.BlockFactory
 import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.Note
 import com.stackpad.app.domain.share.SharedContentPlanner
+import com.stackpad.app.domain.text.LatexSymbols
 import com.stackpad.app.domain.share.SharedContentPlanner.Part
 
 /** Saves content shared into the app (text, links, pictures) as a new note. */
@@ -21,7 +22,7 @@ class SharedNoteCreator(
         val blocks = ArrayList<Block>()
         for (part in plan.parts) {
             blocks += when (part) {
-                is Part.Text -> BlockFactory.text().copy(text = part.text)
+                is Part.Text -> BlockFactory.text().copy(text = LatexSymbols.convert(part.text))
                 is Part.Link -> LinkBlock(id = BlockFactory.newId(), url = part.url)
             }
         }

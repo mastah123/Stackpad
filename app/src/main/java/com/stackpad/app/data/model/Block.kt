@@ -18,6 +18,7 @@ enum class SpanType {
     FONT_SERIF, FONT_MONO, FONT_HANDWRITING,
     HIGHLIGHT_1, HIGHLIGHT_2, HIGHLIGHT_3, HIGHLIGHT_4, HIGHLIGHT_5, HIGHLIGHT_6,
     LINE_TIGHT, LINE_RELAXED, LINE_LOOSE,
+    STRIKE,
 }
 
 /** A formatted range `[start, end)` inside a text block. */
@@ -34,7 +35,13 @@ enum class ListKind {
 }
 
 @Serializable
-data class ListItem(val id: String, val text: String = "", val checked: Boolean = false)
+data class ListItem(
+    val id: String,
+    val text: String = "",
+    val checked: Boolean = false,
+    /** Nesting level: 0 is the top level, up to ListNesting.MAX_INDENT. */
+    val indent: Int = 0,
+)
 
 @Serializable
 data class ChecklistItem(
@@ -127,6 +134,10 @@ data class LinkBlock(
     override val id: String,
     val title: String = "",
     val url: String = "",
+    /** Preview picture saved in the media folder (a picture link, or the page's Open Graph image), or null. */
+    val image: String? = null,
+    /** True once the preview was fetched for [url]; a changed address resets it. */
+    val previewChecked: Boolean = false,
 ) : Block
 
 @Serializable

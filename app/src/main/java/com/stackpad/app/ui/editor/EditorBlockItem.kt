@@ -126,6 +126,8 @@ fun EditorBlockItem(
             block = block,
             onBlockFocused = onBlockFocused,
             onEdit = { transform -> viewModel.edit<LinkBlock>(id, transform) },
+            imageFile = block.image?.let(media::file),
+            onLoadPreview = { viewModel.loadLinkPreview(id) },
             onOpen = onOpenUrl,
             onRemove = onRemove,
             modifier = modifier,

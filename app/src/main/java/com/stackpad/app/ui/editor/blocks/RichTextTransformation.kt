@@ -61,6 +61,7 @@ class RichTextTransformation(
         SpanType.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
         SpanType.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
         SpanType.UNDERLINE -> SpanStyle(textDecoration = TextDecoration.Underline)
+        SpanType.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
         else -> styles[this] ?: SpanStyle()
     }
 }

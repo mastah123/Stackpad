@@ -20,7 +20,7 @@ import com.stackpad.app.domain.text.TextRuns
 import com.stackpad.app.domain.share.ShareCleanUp
 import com.stackpad.app.domain.share.ShareDetails
 import com.stackpad.app.domain.share.ShareOptions
-import com.stackpad.app.domain.text.ListMarkers
+import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.util.formatDuration
 import java.time.ZoneId
 import java.util.Locale
@@ -63,9 +63,10 @@ object DocItems {
                 }
                 is ListBlock -> {
                     val shown = if (cleanUp.emptyListItems) block.items.filter { it.text.isNotBlank() } else block.items
-                    val longest = shown.indices.maxOfOrNull { ListMarkers.label(block.kind, it).length } ?: 1
+                    val labels = ListNesting.labels(block.kind, shown)
+                    val longest = labels.maxOfOrNull { it.length } ?: 1
                     shown.forEachIndexed { index, item ->
-                        items += DocItem.Row(ListMarkers.label(block.kind, index, item.checked), item.text.trim(), longest)
+                        items += DocItem.Row(labels[index], item.text.trim(), longest, item.indent)
                     }
                 }
                 is ChecklistBlock -> checklist(block, cleanUp, hideCompletedTasks)?.let { items += it }
