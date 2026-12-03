@@ -285,6 +285,7 @@ class NoteEditorViewModel(
                             title = it.title.ifBlank { preview.title.orEmpty() },
                             image = preview.imageFile,
                             previewChecked = true,
+                            previewIssue = preview.issue,
                         )
                     } else {
                         it

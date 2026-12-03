@@ -128,6 +128,10 @@ data class AudioBlock(
     val waveform: List<Int>,
 ) : Block
 
+/** Why a link has no preview picture. */
+@Serializable
+enum class PreviewIssue { NO_PICTURE, BLOCKED, FAILED }
+
 @Serializable
 @SerialName("link")
 data class LinkBlock(
@@ -138,6 +142,8 @@ data class LinkBlock(
     val image: String? = null,
     /** True once the preview was fetched for [url]; a changed address resets it. */
     val previewChecked: Boolean = false,
+    /** Why no picture is shown after a successful check, or null. */
+    val previewIssue: PreviewIssue? = null,
 ) : Block
 
 @Serializable

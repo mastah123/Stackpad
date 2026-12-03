@@ -132,20 +132,7 @@ fun TextBlockView(
             .fillMaxWidth()
             .focusRequester(focusRequester)
             .keepCaretVisible(value.selection, layout, focused)
-            .pointerInput(Unit) {
-                // Watches taps without consuming them, so the field still places its cursor.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
-                    val quick = up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis
-                    val still = (up.position - down.position).getDistance() < viewConfiguration.touchSlop
-                    if (quick && still) {
-                        layout?.let { result ->
-                            tappedUrl(result, currentText, up.position)?.let(currentOnOpenUrl)
-                        }
-                    }
-                }
-            }
+            .openLinksOnTap({ layout }, { currentText }, { currentOnOpenUrl(it) })
             .onFocusChanged { state ->
                 focused = state.isFocused
                 if (state.isFocused) onSelectionChange(value.selection.min, value.selection.max)
@@ -179,14 +166,4 @@ fun TextBlockView(
             }
         },
     )
-}
-
-/** The URL under [position] in [text], or null when the tap landed elsewhere. */
-private fun tappedUrl(layout: TextLayoutResult, text: String, position: Offset): String? {
-    if (text.isEmpty()) return null
-    val offset = layout.getOffsetForPosition(position)
-    return UrlUtils.findUrls(text).firstOrNull { url ->
-        offset in url.start until url.end ||
-            (offset == url.end && layout.getBoundingBox(url.end - 1).contains(position))
-    }?.url
 }

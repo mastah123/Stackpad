@@ -312,6 +312,9 @@
     <string name="widget_latest_label">Latest note</string>
     <string name="add_cards">Cards</string>
     <string name="add_math">Math</string>
+    <string name="link_preview_no_picture">No picture found on this page</string>
+    <string name="link_preview_blocked">This site does not allow previews</string>
+    <string name="link_preview_failed">Could not load the picture</string>
     <string name="cd_reload_preview">Reload preview</string>
     <string name="msg_note_copied">Note copied to clipboard.</string>
     <string name="cd_sort_checklist">Move done items to the bottom</string>

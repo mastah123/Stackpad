@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.stackpad.app.R
 import com.stackpad.app.data.model.LinkBlock
+import com.stackpad.app.data.model.PreviewIssue
 import com.stackpad.app.domain.text.UrlUtils
 import com.stackpad.app.ui.components.BlockSurface
 import com.stackpad.app.ui.components.InlineTextField
@@ -99,7 +100,7 @@ fun LinkBlockView(
                 InlineTextField(
                     text = block.url,
                     // A new address means a new preview.
-                    onTextChange = { text -> onEdit { it.copy(url = text, image = null, previewChecked = false) } },
+                    onTextChange = { text -> onEdit { it.copy(url = text, image = null, previewChecked = false, previewIssue = null) } },
                     placeholder = stringResource(R.string.link_url_hint),
                     textStyle = MaterialTheme.typography.bodySmall.copy(
                         color = if (invalid) colors.error else colors.primary,
@@ -108,6 +109,15 @@ fun LinkBlockView(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
                     onFocusChange = { if (it) onBlockFocused() },
                 )
+                val issue = block.previewIssue
+                if (!pictureReady && block.previewChecked && issue != null) {
+                    Text(
+                        text = stringResource(issue.messageRes()),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 1.dp),
+                    )
+                }
                 if (invalid) {
                     Text(
                         text = stringResource(R.string.link_invalid),
@@ -120,7 +130,7 @@ fun LinkBlockView(
             SmallIconButton(
                 icon = AppIcons.Refresh,
                 contentDescription = stringResource(R.string.cd_reload_preview),
-                onClick = { onEdit { it.copy(image = null, previewChecked = false) } },
+                onClick = { onEdit { it.copy(image = null, previewChecked = false, previewIssue = null) } },
                 enabled = validUrl != null,
                 size = 28.dp,
                 iconSize = 16.dp,
@@ -145,3 +155,9 @@ fun LinkBlockView(
 }
 
 private const val PREVIEW_DELAY_MS = 1200L
+
+private fun PreviewIssue.messageRes(): Int = when (this) {
+    PreviewIssue.NO_PICTURE -> R.string.link_preview_no_picture
+    PreviewIssue.BLOCKED -> R.string.link_preview_blocked
+    PreviewIssue.FAILED -> R.string.link_preview_failed
+}

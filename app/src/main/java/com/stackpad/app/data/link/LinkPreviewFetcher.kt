@@ -2,6 +2,7 @@ package com.stackpad.app.data.link
 
 import android.graphics.BitmapFactory
 import com.stackpad.app.data.media.MediaStorage
+import com.stackpad.app.data.model.PreviewIssue
 import com.stackpad.app.domain.link.HtmlMeta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,7 +13,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** What was found for a link: its page title and a picture saved in the app's media folder. */
-data class LinkPreview(val title: String?, val imageFile: String?)
+data class LinkPreview(val title: String?, val imageFile: String?, val issue: PreviewIssue? = null)
 
 /**
  * Downloads the preview of a link: the picture itself when the address is a picture, otherwise
@@ -32,16 +33,25 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
                 // picture is checked when it is saved.
                 val pictureAddress = HtmlMeta.looksLikeImageUrl(url) && !type.startsWith("text/")
                 when {
-                    type.startsWith("image/") || pictureAddress -> LinkPreview(null, saveImage(reply.stream))
+                    type.startsWith("image/") || pictureAddress -> saveImage(reply.stream).let {
+                        LinkPreview(null, it, if (it == null) PreviewIssue.FAILED else null)
+                    }
                     type.startsWith("text/html") || type.isEmpty() -> {
                         val html = readText(reply.stream)
                         val meta = HtmlMeta.parse(html, reply.finalUrl)
-                        val image = meta.imageUrl?.let { secure(it) }?.let { downloadImage(it, reply.finalUrl) }
-                        LinkPreview(meta.title, image)
+                        val pictureUrl = meta.imageUrl?.let { secure(it) }
+                        if (pictureUrl == null) {
+                            LinkPreview(meta.title, null, PreviewIssue.NO_PICTURE)
+                        } else {
+                            val (image, issue) = downloadImage(pictureUrl, reply.finalUrl)
+                            LinkPreview(meta.title, image, issue)
+                        }
                     }
                     else -> LinkPreview(null, null)
                 }
             }
+        } catch (e: HttpStatusException) {
+            LinkPreview(null, null, if (e.code in BLOCKED_CODES) PreviewIssue.BLOCKED else PreviewIssue.FAILED)
         } catch (e: IOException) {
             null
         } catch (e: SecurityException) {
@@ -50,12 +60,15 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
     }
 
     /** Downloads a page's picture. [referer] is the page, which some picture servers insist on. */
-    private fun downloadImage(url: String, referer: String): String? = try {
+    private fun downloadImage(url: String, referer: String): Pair<String?, PreviewIssue?> = try {
         open(url, referer).use { reply ->
-            if (reply.contentType.orEmpty().lowercase().startsWith("text/")) null else saveImage(reply.stream)
+            val saved = if (reply.contentType.orEmpty().lowercase().startsWith("text/")) null else saveImage(reply.stream)
+            saved to if (saved == null) PreviewIssue.FAILED else null
         }
+    } catch (e: HttpStatusException) {
+        null to if (e.code in BLOCKED_CODES) PreviewIssue.BLOCKED else PreviewIssue.FAILED
     } catch (e: IOException) {
-        null
+        null to PreviewIssue.FAILED
     }
 
     /** Saves the picture when it is readable; returns the stored file name. */
@@ -104,15 +117,31 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
         override fun close() = connection.disconnect()
     }
 
-    /** Opens [start], following up to a few redirects (only to https addresses). */
+    /** A server answered with an error code. */
+    private class HttpStatusException(val code: Int) : IOException("HTTP $code")
+
+    /**
+     * Opens [start] like a browser would; a server that refuses it (403/429/401, as Wikimedia does
+     * for unknown browsers) is asked again as the app, which such sites require.
+     */
     private fun open(start: String, referer: String? = null): Reply {
+        try {
+            return openAs(BROWSER_AGENT, start, referer)
+        } catch (e: HttpStatusException) {
+            if (e.code !in BLOCKED_CODES) throw e
+            return openAs(APP_AGENT, start, null)
+        }
+    }
+
+    /** Opens [start], following up to a few redirects (only to https addresses). */
+    private fun openAs(agent: String, start: String, referer: String?): Reply {
         var current = start
         repeat(MAX_REDIRECTS + 1) {
             val connection = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("User-Agent", agent)
                 setRequestProperty("Accept", "text/html,image/avif,image/webp,image/*;q=0.9,*/*;q=0.5")
                 setRequestProperty("Accept-Language", "en-US,en;q=0.9")
                 referer?.let { setRequestProperty("Referer", it) }
@@ -126,7 +155,7 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
                 return Reply(connection, current)
             } else {
                 connection.disconnect()
-                throw IOException("HTTP $code")
+                throw HttpStatusException(code)
             }
         }
         throw IOException("too many redirects")
@@ -146,7 +175,9 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
         const val MAX_REDIRECTS = 4
         const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
         const val MAX_HTML_BYTES = 512 * 1024
-        const val USER_AGENT =
+        val BLOCKED_CODES = setOf(401, 403, 429)
+        const val APP_AGENT = "Stackpad/2.23 (Android notes app; link preview; +https://github.com/mastah123/stackpad)"
+        const val BROWSER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
 }

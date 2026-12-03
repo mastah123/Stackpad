@@ -71,6 +71,7 @@ fun EditorBlockItem(
             onFocusHandled = onFocusHandled,
             onBlockFocused = onBlockFocused,
             onEdit = { transform -> viewModel.edit<ListBlock>(id, transform) },
+            onOpenUrl = onOpenUrl,
             onRemove = onRemove,
             modifier = modifier,
         )

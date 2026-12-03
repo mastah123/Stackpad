@@ -70,6 +70,7 @@ fun ListBlockView(
     requestFocus: Boolean,
     onFocusHandled: () -> Unit,
     onBlockFocused: () -> Unit,
+    onOpenUrl: (String) -> Unit,
     onEdit: ((ListBlock) -> ListBlock) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,6 +108,7 @@ fun ListBlockView(
                         onEdit { b -> b.copy(items = b.items.map { if (it.id == item.id) it.copy(checked = !it.checked) else it }) }
                     },
                     focusRequester = requesters.getOrPut(item.id) { FocusRequester() },
+                    onOpenUrl = onOpenUrl,
                     onFocused = onBlockFocused,
                     onTextChange = { text ->
                         onEdit { b -> b.copy(items = b.items.map { if (it.id == item.id) it.copy(text = text) else it }) }
@@ -169,6 +171,7 @@ private fun ListItemRow(
     onOutdent: () -> Unit,
     onToggleChecked: () -> Unit,
     focusRequester: FocusRequester,
+    onOpenUrl: (String) -> Unit,
     onFocused: () -> Unit,
     onTextChange: (String) -> Unit,
     onSplit: (before: String, after: String) -> Unit,
@@ -245,6 +248,7 @@ private fun ListItemRow(
                 .focusRequester(focusRequester)
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .keepCaretVisible(value.selection, layout, focused)
+                .openLinksOnTap({ layout }, { item.text }, onOpenUrl)
                 .onPreviewKeyEvent { event ->
                     val backspace = event.key == Key.Backspace && event.type == KeyEventType.KeyDown
                     if (backspace && item.indent > 0 && value.selection.collapsed && value.selection.start == 0) {
@@ -259,6 +263,7 @@ private fun ListItemRow(
                     }
                 },
             textStyle = textStyle,
+            visualTransformation = remember(colors.primary) { RichTextTransformation(emptyList(), colors.primary) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             cursorBrush = SolidColor(colors.primary),
             onTextLayout = { layout = it },
