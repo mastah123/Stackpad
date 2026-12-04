@@ -13,7 +13,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** What was found for a link: its page title and a picture saved in the app's media folder. */
-data class LinkPreview(val title: String?, val imageFile: String?, val issue: PreviewIssue? = null)
+data class LinkPreview(
+    val title: String?,
+    val imageFile: String?,
+    val issue: PreviewIssue? = null,
+    val iconFile: String? = null,
+    val siteName: String? = null,
+    val summary: String? = null,
+)
 
 /**
  * Downloads the preview of a link: the picture itself when the address is a picture, otherwise
@@ -40,12 +47,14 @@ class LinkPreviewFetcher(private val media: MediaStorage) {
                         val html = readText(reply.stream)
                         val meta = HtmlMeta.parse(html, reply.finalUrl)
                         val pictureUrl = meta.imageUrl?.let { secure(it) }
-                        if (pictureUrl == null) {
-                            LinkPreview(meta.title, null, PreviewIssue.NO_PICTURE)
+                        val (image, issue) = if (pictureUrl == null) {
+                            null to PreviewIssue.NO_PICTURE
                         } else {
-                            val (image, issue) = downloadImage(pictureUrl, reply.finalUrl)
-                            LinkPreview(meta.title, image, issue)
+                            downloadImage(pictureUrl, reply.finalUrl)
                         }
+                        // Without a picture the site's icon and description stand in for it.
+                        val icon = if (image == null) meta.iconUrl?.let { secure(it) }?.let { downloadImage(it, reply.finalUrl).first } else null
+                        LinkPreview(meta.title, image, issue, icon, meta.siteName, meta.description)
                     }
                     else -> LinkPreview(null, null)
                 }

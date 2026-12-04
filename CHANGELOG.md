@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Math chip next to Cards: a row of symbols (², ³, √, π, ∞, ±, ×, ÷, ≠, ≈, ≤, ≥, ∑, ∫, Greek letters, arrows, set signs and more) typed at the cursor or over the selection. Greyed out unless the cursor is in a plain text block, like Text and Format.
 - Web addresses in plain text are found more widely: besides `https://...` and `www....`, bare addresses such as `github.com/user/repo` or `youtu.be/abc` are shown as links and open when tapped. Only common endings count, so `notes.txt`, `node.js` and emails are left alone.
 - Link cards have a Reload preview button, and say why there is no picture (no picture on the page, the site does not allow previews, or the picture could not be loaded).
+- The Reload preview arrow spins while the preview loads.
+- A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
 
 ### Fixed

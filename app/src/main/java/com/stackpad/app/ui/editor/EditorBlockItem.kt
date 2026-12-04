@@ -1,6 +1,7 @@
 package com.stackpad.app.ui.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -128,6 +129,8 @@ fun EditorBlockItem(
             onBlockFocused = onBlockFocused,
             onEdit = { transform -> viewModel.edit<LinkBlock>(id, transform) },
             imageFile = block.image?.let(media::file),
+            iconFile = block.icon?.let(media::file),
+            loading = id in viewModel.loadingPreviews.collectAsState().value,
             onLoadPreview = { viewModel.loadLinkPreview(id) },
             onOpen = onOpenUrl,
             onRemove = onRemove,

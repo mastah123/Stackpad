@@ -259,6 +259,10 @@ class NoteEditorViewModel(
      * blank text block there when the next block is not text. A text block is just focused.
      */
     private val previewing = HashSet<String>()
+    private val _loadingPreviews = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Link blocks whose preview is being downloaded right now (their reload arrow spins). */
+    val loadingPreviews: StateFlow<Set<String>> = _loadingPreviews
 
     /**
      * Fetches the preview (title and picture) of the link block [id] once, and saves the picture
@@ -268,13 +272,16 @@ class NoteEditorViewModel(
         val block = _state.value.blocks.firstOrNull { it.id == id } as? LinkBlock ?: return
         val url = com.stackpad.app.domain.text.UrlUtils.normalize(block.url) ?: return
         if (block.previewChecked || !previewing.add(id)) return
+        _loadingPreviews.value = previewing.toSet()
         viewModelScope.launch {
             val preview = container.linkPreviewFetcher.fetch(url)
             previewing.remove(id)
+            _loadingPreviews.value = previewing.toSet()
             if (preview == null) return@launch
             val current = _state.value.blocks.firstOrNull { it.id == id } as? LinkBlock
             if (current == null || current.url != block.url) {
                 preview.imageFile?.let(media::delete)
+                preview.iconFile?.let(media::delete)
                 return@launch
             }
             mutate(record = false) { s ->
@@ -286,6 +293,9 @@ class NoteEditorViewModel(
                             image = preview.imageFile,
                             previewChecked = true,
                             previewIssue = preview.issue,
+                            icon = preview.iconFile,
+                            siteName = preview.siteName.orEmpty(),
+                            summary = preview.summary.orEmpty(),
                         )
                     } else {
                         it

@@ -41,4 +41,24 @@ class HtmlMetaTest {
     }
 
     @Test fun nonWebAddressesAreRejected() = assertNull(HtmlMeta.resolve("https://x.com", "javascript:alert(1)"))
+
+    @Test fun readsDescriptionSiteNameAndTouchIcon() {
+        val html = """<meta property="og:site_name" content="Example News">
+            <meta name="description" content="  A short
+              summary &amp; more ">
+            <link rel="icon" href="/fav.ico">
+            <link rel="apple-touch-icon" href="/touch.png">"""
+        val meta = HtmlMeta.parse(html, "https://example.com/a/b")
+        assertEquals("Example News", meta.siteName)
+        assertEquals("A short summary & more", meta.description)
+        assertEquals("https://example.com/touch.png", meta.iconUrl)
+    }
+
+    @Test fun iconFallsBackToLinkThenFaviconFile() {
+        assertEquals(
+            "https://x.com/i/f.png",
+            HtmlMeta.parse("""<link rel="shortcut icon" href="i/f.png">""", "https://x.com/").iconUrl,
+        )
+        assertEquals("https://x.com/favicon.ico", HtmlMeta.parse("<html></html>", "https://x.com/a/b").iconUrl)
+    }
 }

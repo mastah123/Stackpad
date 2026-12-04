@@ -144,6 +144,10 @@ data class LinkBlock(
     val previewChecked: Boolean = false,
     /** Why no picture is shown after a successful check, or null. */
     val previewIssue: PreviewIssue? = null,
+    /** What stands in for a missing picture: the site's icon (media file), name and description. */
+    val icon: String? = null,
+    val siteName: String = "",
+    val summary: String = "",
 ) : Block
 
 @Serializable
