@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.em
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.domain.text.FormatSpans
 import com.stackpad.app.domain.text.LatexSymbols
+import com.stackpad.app.domain.text.ScriptMode
+import com.stackpad.app.domain.text.ScriptText
 import com.stackpad.app.ui.theme.TextHighlights
 import com.stackpad.app.ui.theme.family
 import com.stackpad.app.data.model.SpanType
@@ -63,6 +65,7 @@ fun TextBlockView(
     onSelectionChange: (start: Int, end: Int) -> Unit,
     onBackspaceAtStart: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    scriptMode: ScriptMode?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -122,7 +125,13 @@ fun TextBlockView(
         onValueChange = { pasted ->
             // Pasted AI text with LaTeX ($x^2$) becomes readable symbols (x²).
             val math = LatexSymbols.convertPaste(value.text, pasted.text, pasted.selection.end)
-            val updated = if (math == null) pasted else TextFieldValue(math.first, TextRange(math.second))
+            // With the Math chip's Xⁿ or Xₙ on, typed letters and digits are written small.
+            val small = if (math == null && scriptMode != null) ScriptText.convertInsertion(value.text, pasted.text, scriptMode) else null
+            val updated = when {
+                math != null -> TextFieldValue(math.first, TextRange(math.second))
+                small != null -> TextFieldValue(small, pasted.selection)
+                else -> pasted
+            }
             val textChanged = updated.text != value.text
             value = updated
             if (textChanged) onTextChange(updated.text, updated.selection.end)

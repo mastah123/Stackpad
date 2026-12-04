@@ -20,6 +20,8 @@ import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.TextFont
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.domain.text.FormatSpans
+import com.stackpad.app.domain.text.ScriptMode
+import com.stackpad.app.domain.text.ScriptText
 import com.stackpad.app.data.model.TextLevel
 import com.stackpad.app.data.model.TextSpan
 import com.stackpad.app.data.model.isBlank
@@ -385,7 +387,10 @@ class NoteEditorViewModel(
 
     fun onBlockFocused(id: String) {
         lastFocusedId = id
-        if (_activeText.value?.blockId != id) _activeText.value = null
+        if (_activeText.value?.blockId != id) {
+            _activeText.value = null
+            _scriptMode.value = null
+        }
     }
 
     fun onTextSelection(id: String, start: Int, end: Int) {
@@ -495,6 +500,36 @@ class NoteEditorViewModel(
         val block = _state.value.blocks.firstOrNull { it.id == active.blockId } as? TextBlock ?: return
         val current = _typingStyles.value ?: SpanEditing.stylesAt(block.spans, active.start - 1)
         _typingStyles.value = current.filterNot { it in group }.toSet() + listOfNotNull(chosen)
+    }
+
+    private val _scriptMode = MutableStateFlow<ScriptMode?>(null)
+
+    /** Exponent or index writing that is switched on for what is typed next (Math chip), or null. */
+    val scriptMode: StateFlow<ScriptMode?> = _scriptMode
+
+    fun clearScriptMode() {
+        _scriptMode.value = null
+    }
+
+    /**
+     * The Xⁿ / Xₙ buttons: with text selected, writes the selection small; with only the cursor placed,
+     * switches [mode] on (or off when it is already on) for the letters typed next.
+     */
+    fun toggleScript(mode: ScriptMode) {
+        val active = _activeText.value
+        val block = active?.let { a -> _state.value.blocks.firstOrNull { it.id == a.blockId } as? TextBlock }
+        if (active != null && block != null && active.start != active.end) {
+            val start = active.start.coerceIn(0, block.text.length)
+            val end = active.end.coerceIn(start, block.text.length)
+            val converted = ScriptText.convert(block.text.substring(start, end), mode)
+            val text = block.text.substring(0, start) + converted + block.text.substring(end)
+            if (text != block.text) {
+                onTextChanged(active.blockId, text, end)
+                mutate(record = false) { it.copy(focusBlockId = active.blockId, focusCaret = end) }
+            }
+            return
+        }
+        _scriptMode.value = if (_scriptMode.value == mode) null else mode
     }
 
     /** Types [symbol] (a Math chip button) over the selection of the text block being edited. */

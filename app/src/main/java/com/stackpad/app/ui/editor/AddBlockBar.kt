@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.stackpad.app.R
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.data.model.TextFont
-import com.stackpad.app.domain.text.MathSymbols
+import com.stackpad.app.domain.text.MathGroup
+import com.stackpad.app.domain.text.ScriptMode
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextLevel
@@ -71,12 +72,17 @@ fun AddBlockBar(
     onHighlight: (Int) -> Unit,
     onSpacing: (LineSpacing) -> Unit,
     onInsertSymbol: (String) -> Unit,
+    scriptMode: ScriptMode?,
+    onToggleScript: (ScriptMode) -> Unit,
+    onClearScript: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var openRow by remember { mutableStateOf<OptionRow?>(null) }
     var styleRow by remember { mutableStateOf<StyleRow?>(null) }
+    var mathGroup by remember { mutableStateOf<MathGroup?>(null) }
     fun toggle(row: OptionRow) {
         styleRow = null
+        mathGroup = null
         openRow = if (openRow == row) null else row
     }
     // Picks an option and closes the row.
@@ -85,6 +91,9 @@ fun AddBlockBar(
         styleRow = null
         action()
     }
+
+    // Exponent and index writing only stays on while the Math row is open.
+    LaunchedEffect(openRow) { if (openRow != OptionRow.MATH) onClearScript() }
 
     // Text and Format only work with the cursor in a plain text block; close them when it leaves.
     if (format == null && (openRow == OptionRow.TEXT || openRow == OptionRow.FORMAT || openRow == OptionRow.MATH)) openRow = null
@@ -119,6 +128,16 @@ fun AddBlockBar(
                         kinds.forEach { kind ->
                             StyleButton(kind) { choose { onAddBlock(BlockFactory.list(kind)) } }
                         }
+                    }
+                }
+            }
+        }
+        // The symbols of the open Math group sit above the group row.
+        if (openRow == OptionRow.MATH && format != null) mathGroup?.let { group ->
+            OptionButtons {
+                group.symbols.forEach { symbol ->
+                    FormatButton(isSelected = false, description = symbol, onClick = { onInsertSymbol(symbol) }) {
+                        Text(text = symbol, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -189,10 +208,23 @@ fun AddBlockBar(
                 }
             }
             OptionRow.MATH -> if (format != null) OptionButtons {
-                MathSymbols.ALL.forEach { symbol ->
-                    FormatButton(isSelected = false, description = symbol, onClick = { onInsertSymbol(symbol) }) {
-                        Text(text = symbol, style = MaterialTheme.typography.titleMedium)
-                    }
+                // Xⁿ and Xₙ write what you type next as exponent or index (or the selected text).
+                FormatButton(
+                    isSelected = scriptMode == ScriptMode.SUPER,
+                    description = stringResource(R.string.cd_exponent),
+                    onClick = { onToggleScript(ScriptMode.SUPER) },
+                ) { Text(text = "Xⁿ", style = MaterialTheme.typography.titleMedium) }
+                FormatButton(
+                    isSelected = scriptMode == ScriptMode.SUB,
+                    description = stringResource(R.string.cd_subscript),
+                    onClick = { onToggleScript(ScriptMode.SUB) },
+                ) { Text(text = "Xₙ", style = MaterialTheme.typography.titleMedium) }
+                MathGroup.values().forEach { group ->
+                    FormatButton(
+                        isSelected = mathGroup == group,
+                        description = stringResource(group.labelRes()),
+                        onClick = { mathGroup = if (mathGroup == group) null else group },
+                    ) { Text(text = stringResource(group.labelRes()), style = MaterialTheme.typography.labelLarge) }
                 }
             }
             null -> Unit
@@ -314,4 +346,14 @@ private fun AddChip(
             Text(text = label, style = MaterialTheme.typography.labelMedium, color = contentColor)
         }
     }
+}
+
+private fun MathGroup.labelRes(): Int = when (this) {
+    MathGroup.OPERATORS -> R.string.math_group_operators
+    MathGroup.COMPARE -> R.string.math_group_compare
+    MathGroup.GREEK -> R.string.math_group_greek
+    MathGroup.CALCULUS -> R.string.math_group_calculus
+    MathGroup.SETS -> R.string.math_group_sets
+    MathGroup.ARROWS -> R.string.math_group_arrows
+    MathGroup.SPECIAL -> R.string.math_group_special
 }

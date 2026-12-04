@@ -154,6 +154,7 @@ private fun NoteEditorContent(
     val activeText by viewModel.activeText.collectAsStateWithLifecycle()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val typingStyles by viewModel.typingStyles.collectAsStateWithLifecycle()
+    val scriptMode by viewModel.scriptMode.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
     val canRedo by viewModel.canRedo.collectAsStateWithLifecycle()
     val knownTags by viewModel.knownTags.collectAsStateWithLifecycle()
@@ -543,6 +544,9 @@ private fun NoteEditorContent(
                         onHighlight = viewModel::setHighlight,
                         onSpacing = viewModel::setLineSpacing,
                         onInsertSymbol = viewModel::insertSymbol,
+                        scriptMode = scriptMode,
+                        onToggleScript = viewModel::toggleScript,
+                        onClearScript = viewModel::clearScriptMode,
                     )
                 }
             }

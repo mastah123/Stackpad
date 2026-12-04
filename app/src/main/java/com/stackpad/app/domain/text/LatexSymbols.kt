@@ -39,17 +39,6 @@ object LatexSymbols {
     )
     private val drop = setOf("left", "right", "big", "Big", "bigg", "Bigg", "displaystyle", "limits", "nolimits")
 
-    private val superscripts = mapOf(
-        '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴', '5' to '⁵', '6' to '⁶', '7' to '⁷',
-        '8' to '⁸', '9' to '⁹', '+' to '⁺', '-' to '⁻', '=' to '⁼', '(' to '⁽', ')' to '⁾', 'n' to 'ⁿ', 'i' to 'ⁱ',
-    )
-    private val subscripts = mapOf(
-        '0' to '₀', '1' to '₁', '2' to '₂', '3' to '₃', '4' to '₄', '5' to '₅', '6' to '₆', '7' to '₇',
-        '8' to '₈', '9' to '₉', '+' to '₊', '-' to '₋', '=' to '₌', '(' to '₍', ')' to '₎',
-        'a' to 'ₐ', 'e' to 'ₑ', 'h' to 'ₕ', 'i' to 'ᵢ', 'j' to 'ⱼ', 'k' to 'ₖ', 'l' to 'ₗ', 'm' to 'ₘ',
-        'n' to 'ₙ', 'o' to 'ₒ', 'p' to 'ₚ', 'r' to 'ᵣ', 's' to 'ₛ', 't' to 'ₜ', 'u' to 'ᵤ', 'v' to 'ᵥ', 'x' to 'ₓ',
-    )
-
     /** True when [text] holds something [convert] would change. */
     fun hasMath(text: String): Boolean =
         text.indexOf('$') >= 0 && (display.containsMatchIn(text) || inline.containsMatchIn(text)) ||
@@ -185,7 +174,7 @@ object LatexSymbols {
 
         private fun script(text: String, up: Boolean): String {
             if (text.isEmpty()) return ""
-            val map = if (up) superscripts else subscripts
+            val map = if (up) ScriptText.SUPERSCRIPTS else ScriptText.SUBSCRIPTS
             return if (text.all { it in map }) text.map { map.getValue(it) }.joinToString("")
             else (if (up) "^" else "_") + wrap(text)
         }

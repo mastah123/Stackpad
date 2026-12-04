@@ -63,6 +63,7 @@ fun EditorBlockItem(
             onSelectionChange = { start, end -> viewModel.onTextSelection(id, start, end) },
             onBackspaceAtStart = { viewModel.onBackspaceAtStart(id) },
             onOpenUrl = onOpenUrl,
+            scriptMode = viewModel.scriptMode.collectAsState().value,
             modifier = modifier,
         )
 

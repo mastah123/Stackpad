@@ -312,6 +312,15 @@
     <string name="widget_latest_label">Latest note</string>
     <string name="add_cards">Cards</string>
     <string name="add_math">Math</string>
+    <string name="math_group_operators">Operators</string>
+    <string name="math_group_compare">Compare</string>
+    <string name="math_group_greek">Greek</string>
+    <string name="math_group_calculus">Calculus</string>
+    <string name="math_group_sets">Sets and logic</string>
+    <string name="math_group_arrows">Arrows</string>
+    <string name="math_group_special">Special</string>
+    <string name="cd_exponent">Exponent: type small raised characters</string>
+    <string name="cd_subscript">Index: type small characters below</string>
     <string name="link_preview_no_picture">No picture found on this page</string>
     <string name="link_preview_blocked">This site does not allow previews</string>
     <string name="link_preview_failed">Could not load the picture</string>
