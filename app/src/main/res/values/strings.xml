@@ -68,8 +68,6 @@
     <string name="checklist_title_hint">Task list</string>
     <string name="editor_start_writing">Start writing…</string>
     <string name="editor_title">Note</string>
-    <string name="editor_title_hint">Title</string>
-    <string name="empty_notes">No notes yet.\nTap + to create your first note.</string>
     <string name="empty_search" formatted="true">No notes match “%1$s”.</string>
     <string name="image_from_camera">Photo</string>
     <string name="image_from_gallery">Gallery</string>
@@ -85,10 +83,8 @@
     <string name="msg_mic_denied">Microphone permission is needed to record audio.</string>
     <string name="msg_record_failed">Could not start recording.</string>
     <string name="msg_recording_too_short">Recording was too short.</string>
-    <string name="note_untitled">Untitled note</string>
     <string name="prompt_hint">Write a prompt…</string>
     <string name="search_hint">Search notes</string>
-    <string name="section_notes">Notes</string>
     <string name="section_pinned">Pinned</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
@@ -138,7 +134,6 @@
     <string name="msg_picture_text_added">Text added below the picture</string>
     <string name="msg_picture_text_none">No text found in the picture</string>
     <string name="msg_picture_text_failed">Could not read the picture</string>
-    <string name="action_history">Version history</string>
     <string name="history_title">Earlier versions</string>
     <string name="history_empty">No earlier versions yet. Stackpad keeps one about every 10 minutes while you edit, up to 20 per note.</string>
     <string name="history_restore">Restore this version</string>
@@ -170,7 +165,6 @@
     <string name="dialog_trash_note_message" formatted="true">You can restore it from the trash for %1$d days. After that it is deleted for good.</string>
     <string name="dialog_trash_note_title">Move note to trash?</string>
     <string name="empty_filtered">No notes here.\nTry another folder or tag.</string>
-    <string name="filter_all">All</string>
     <string name="folder_delete">Delete folder</string>
     <string name="folder_name_hint">Folder name</string>
     <string name="folder_new">New folder</string>
@@ -241,7 +235,6 @@
     <string name="cd_due_overdue" formatted="true">Overdue, was due %1$s. Tap to change.</string>
     <string name="msg_notifications_off">Notifications are off, so you will not get due date reminders. Turn them on in Settings.</string>
     <string name="cd_open_menu">Open menu</string>
-    <string name="menu_all">All</string>
     <string name="menu_pinned">Pinned</string>
     <string name="menu_folders">Folders</string>
     <string name="menu_tags">Tags</string>
@@ -327,10 +320,6 @@
     <string name="msg_note_copied">Note copied to clipboard.</string>
     <string name="cd_sort_checklist">Move done items to the bottom</string>
     <string name="section_all_notes">All notes</string>
-    <string name="folders_empty">No folders yet.</string>
-    <string name="action_lock_note">Lock note</string>
-    <string name="action_unlock_note">Remove note lock</string>
-    <string name="action_select_blocks">Select blocks</string>
     <string name="action_copy_selected">Copy selected</string>
     <string name="action_select_all">Select all</string>
     <string name="action_deselect_all">Deselect all</string>
@@ -370,11 +359,8 @@
         <item quantity="other">%d notes moved to trash.</item>
     </plurals>
     <string name="add_plus">Add</string>
-    <string name="add_tag">Tag</string>
     <string name="tag_new">New tag</string>
-    <string name="action_color">Color</string>
     <string name="action_share">Share</string>
-    <string name="share_copy">Copy</string>
     <string name="share_text">Text</string>
     <string name="share_markdown">Markdown</string>
     <string name="share_options">Share options</string>

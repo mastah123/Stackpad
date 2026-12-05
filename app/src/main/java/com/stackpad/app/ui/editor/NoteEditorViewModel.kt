@@ -164,8 +164,6 @@ class NoteEditorViewModel(
 
     // region Organizing (not part of undo)
 
-    fun setLocked(locked: Boolean) = mutate(record = false) { it.copy(locked = locked) }
-
     fun setColor(color: Int) = mutate(record = false) { it.copy(color = color) }
 
     fun addTag(raw: String) = mutate(record = false) { it.copy(tags = Tags.add(it.tags, raw)) }
@@ -858,13 +856,6 @@ class NoteEditorViewModel(
             s.copy(blocks = list, focusBlockId = null, focusCaret = null)
         }
         return true
-    }
-
-    /** The note as shareable text in [format], or null when it has no content yet. */
-    fun exportText(format: ExportFormat): String? {
-        val note = snapshot() ?: return null
-        val text = NoteExporter.export(note, format)
-        return text.takeIf { it.isNotBlank() }
     }
 
     /** The open note as it would be saved now, or null while it is still empty. Used for image and PDF export. */

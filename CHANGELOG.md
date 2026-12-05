@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
 - Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note and Copy to new note. The title shows only the number so it no longer wraps.
+- README shows real screenshots. The roadmap is rewritten (the Home redesign and motion it listed are built); it now lists ideas taken from the known limitations.
+- Cleanup: removed 14 unused strings, 3 unused icons and 2 unused editor functions.
 - New logo: an S built from stacked blocks with one coral block, on a warm sand tile. Used for the app icon (including the one-color themed icon), the reminder notification icon, the widget, the side menu and the README.
 - README rewritten as a portfolio page: download button, screenshot placeholders (`docs/screenshots/`), overview, highlights, grouped features and documentation links.
 - Headings inside a text block have their own line height, so heading lines no longer overlap and the caret and selection handle sit on the right line. Body line height now follows the block's text size.

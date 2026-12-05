@@ -22,10 +22,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.svg" width="22%" alt="Home screen">
-  <img src="docs/screenshots/editor.svg" width="22%" alt="Editor">
-  <img src="docs/screenshots/cards.svg" width="22%" alt="Cards and lists">
-  <img src="docs/screenshots/share.svg" width="22%" alt="Share and export">
+  <img src="docs/screenshots/home.png" width="23%" alt="Home screen with pinned and recent notes">
+  <img src="docs/screenshots/editor.png" width="23%" alt="Editor with headings and lists">
+  <img src="docs/screenshots/note-menu.png" width="23%" alt="Note menu with share, export and lock">
+  <img src="docs/screenshots/dark.png" width="23%" alt="Dark theme with a picture block">
 </p>
 
 ## Overview
