@@ -14,6 +14,7 @@ import com.stackpad.app.domain.export.DocItems
 import com.stackpad.app.domain.share.ShareCleanUp
 import com.stackpad.app.domain.share.ShareOptions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DocItemsTest {
@@ -22,9 +23,10 @@ class DocItemsTest {
 
     @Test fun title_becomes_heading_and_blank_blocks_are_skipped_when_cleaning_up() {
         val items = DocItems.from(note("Plan", TextBlock("a", text = ""), TextBlock("b", text = "Hi")), ShareOptions(cleanUp = ShareCleanUp.ALL))
-        assertEquals(2, items.size)
+        assertEquals(3, items.size)
         assertEquals("Plan", (items[0] as DocItem.Heading).text)
-        assertEquals("Hi", (items[1] as DocItem.Paragraph).text)
+        assertTrue(items[1] is DocItem.Gap)
+        assertEquals("Hi", (items[2] as DocItem.Paragraph).text)
     }
 
     @Test fun list_rows_know_the_widest_marker_of_their_list() {

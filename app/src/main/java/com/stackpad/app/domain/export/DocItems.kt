@@ -31,6 +31,8 @@ import java.util.Locale
  * the [ShareCleanUp] ticks leave those out. Table formulas show their results.
  */
 object DocItems {
+    private const val TITLE_GAP = 12
+    private const val DETAILS_GAP = 17
 
     fun from(
         note: Note,
@@ -39,8 +41,13 @@ object DocItems {
         locale: Locale = Locale.getDefault(),
     ): List<DocItem> {
         val items = ArrayList<DocItem>()
-        if (options.showTitle && note.title.isNotBlank()) items += DocItem.Heading(TextLevel.H1, note.title.trim())
-        ShareDetails.lines(note, options, zone, locale).forEach { items += DocItem.Meta(it) }
+        val hasTitle = options.showTitle && note.title.isNotBlank()
+        if (hasTitle) items += DocItem.Heading(TextLevel.H1, note.title.trim())
+        val details = ShareDetails.lines(note, options, zone, locale)
+        // The editor leaves room under the title and under the date line.
+        if (hasTitle) items += DocItem.Gap(if (details.isEmpty()) TITLE_GAP else TITLE_GAP / 2)
+        details.forEach { items += DocItem.Meta(it) }
+        if (details.isNotEmpty()) items += DocItem.Gap(DETAILS_GAP)
         items += blocks(note.blocks, options.cleanUp, options.includePictures, options.hideCompletedTasks)
         if (options.showFooter) items += DocItem.Meta(ShareDetails.FOOTER, centered = true)
         return items
@@ -74,7 +81,7 @@ object DocItems {
                 is SheetBlock -> table(block, cleanUp)?.let { items += it }
                 is AudioBlock -> items += DocItem.Audio("Audio note ${formatDuration(block.durationMs)}")
                 is LinkBlock -> card(cleanUp, block.title.isBlank() && block.url.isBlank()) {
-                    items += DocItem.Link(block.title.trim(), block.url.trim())
+                    items += DocItem.Link(block.title.trim(), block.url.trim(), block.image?.takeIf { includePictures })
                 }
                 is PromptBlock -> card(cleanUp, block.text.isBlank()) { items += DocItem.Code(block.text.trim(), BlockTone.PROMPT) }
                 is CodeBlock -> card(cleanUp, block.text.isBlank()) { items += DocItem.Code(block.text.trimEnd()) }

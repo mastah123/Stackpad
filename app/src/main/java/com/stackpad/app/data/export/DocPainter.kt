@@ -20,6 +20,8 @@ import com.stackpad.app.data.media.MediaStorage
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextLevel
 import com.stackpad.app.data.model.TextSpan
+import com.stackpad.app.domain.blocks.BlockLooks
+import com.stackpad.app.domain.blocks.BlockPaint
 import com.stackpad.app.domain.blocks.BlockTone
 import com.stackpad.app.domain.export.DocItem
 import com.stackpad.app.domain.share.ExportPalette
@@ -66,6 +68,7 @@ class DocPainter(
         is DocItem.Audio -> audio(item.label)
         is DocItem.Meta -> meta(item)
         DocItem.Spacer -> spacer()
+        is DocItem.Gap -> PreparedItem((item.units * unit).toInt()) { }
         DocItem.Divider -> divider()
     }
 
@@ -275,6 +278,20 @@ class DocPainter(
         }
     }
 
+    /** The editor's own look of a quote, prompt or code card, or null for the washed tone cards. */
+    private fun ownLook(tone: BlockTone) = BlockLooks.of(tone, palette.dark)
+
+    private fun filledCard(canvas: Canvas, height: Int, look: BlockPaint, radius: Float = 8 * unit) {
+        val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.container })
+        look.border?.let { border ->
+            val inset = unit / 2f
+            canvas.drawRoundRect(RectF(inset, inset, width - inset, height - inset), radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = border; style = Paint.Style.STROKE; strokeWidth = unit
+            })
+        }
+    }
+
     private fun strike(canvas: Canvas, layout: StaticLayout) {
         val p = Paint().apply { color = muted; strokeWidth = unit }
         for (i in 0 until layout.lineCount) {
@@ -284,28 +301,27 @@ class DocPainter(
     }
 
     private fun quote(item: DocItem.Quote): PreparedItem {
-        val tone = BlockTone.QUOTE
-        val pad = (8 * unit).toInt()
-        val inset = pad + (6 * unit).toInt()
-        val body = layout(item.text, paint(BODY, ink).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC) }, width - inset - pad)
+        val look = ownLook(BlockTone.QUOTE)!!
+        val pad = (10 * unit).toInt()
+        val body = layout(item.text, paint(BODY, look.content).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC) }, width - 2 * pad)
         val height = body.height + 2 * pad
         return PreparedItem(height) { canvas ->
-            card(canvas, height, tone)
-            canvas.drawRoundRect(RectF(0f, 0f, 4 * unit, height.toFloat()), 2 * unit, 2 * unit, Paint().apply { color = tone.argb })
+            filledCard(canvas, height, look)
             canvas.save()
-            canvas.translate(inset.toFloat(), pad.toFloat())
+            canvas.translate(pad.toFloat(), pad.toFloat())
             body.draw(canvas)
             canvas.restore()
         }
     }
 
     private fun code(item: DocItem.Code): PreparedItem {
-        val pad = (8 * unit).toInt()
+        val pad = (10 * unit).toInt()
         val mono = item.tone == BlockTone.CODE
-        val body = layout(item.text, paint(if (mono) 12.5f else BODY, mono = mono), width - 2 * pad)
+        val look = ownLook(item.tone)
+        val body = layout(item.text, paint(if (mono) 12.5f else BODY, look?.content ?: ink, mono = mono), width - 2 * pad)
         val height = body.height + 2 * pad
         return PreparedItem(height) { canvas ->
-            card(canvas, height, item.tone, outline = !mono)
+            if (look != null) filledCard(canvas, height, look) else card(canvas, height, item.tone, outline = true)
             canvas.save()
             canvas.translate(pad.toFloat(), pad.toFloat())
             body.draw(canvas)
@@ -313,17 +329,30 @@ class DocPainter(
         }
     }
 
+    /** A link card like the editor's: the preview picture on top (when there is one), then the title and the address. */
     private fun link(item: DocItem.Link): PreparedItem {
         val tone = BlockTone.LINK
         val pad = (8 * unit).toInt()
+        val inner = width - 2 * pad
         val title = item.title.ifBlank { item.url }
-        val titleLayout = layout(title, paint(BODY, tone.argb, bold = true), width - 2 * pad)
-        val urlLayout = item.url.takeIf { it.isNotBlank() && it != title }?.let { layout(it, paint(12f, muted), width - 2 * pad) }
-        val height = 2 * pad + titleLayout.height + (urlLayout?.height ?: 0)
+        val titleLayout = layout(title, paint(BODY, ink, bold = true), inner)
+        val urlLayout = item.url.takeIf { it.isNotBlank() && it != title }?.let { layout(it, paint(12f, muted), inner) }
+        val picture = item.image?.let { decode(it, inner) }
+        val pictureHeight = picture?.let { (it.height.toFloat() * inner / it.width).toInt().coerceAtLeast(1) } ?: 0
+        val pictureSpace = if (picture != null) pictureHeight + pad else 0
+        val height = 2 * pad + pictureSpace + titleLayout.height + (urlLayout?.height ?: 0)
         return PreparedItem(height) { canvas ->
             card(canvas, height, tone)
             canvas.save()
             canvas.translate(pad.toFloat(), pad.toFloat())
+            if (picture != null) {
+                val rect = RectF(0f, 0f, inner.toFloat(), pictureHeight.toFloat())
+                canvas.save()
+                canvas.clipPath(android.graphics.Path().apply { addRoundRect(rect, 6 * unit, 6 * unit, android.graphics.Path.Direction.CW) })
+                canvas.drawBitmap(picture, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
+                canvas.restore()
+                canvas.translate(0f, pictureSpace.toFloat())
+            }
             titleLayout.draw(canvas)
             urlLayout?.let {
                 canvas.translate(0f, titleLayout.height.toFloat())
@@ -398,10 +427,10 @@ class DocPainter(
     }
 
     /** Decodes the picture upright and no larger than the page needs, or returns null when it cannot be read. */
-    private fun decode(fileName: String): Bitmap? {
+    private fun decode(fileName: String, fitWidth: Int = width): Bitmap? {
         val file = media.file(fileName)
         if (!file.exists()) return null
-        return runCatching { BitmapLoader.loadFittingWidth(file, width) }.getOrNull()
+        return runCatching { BitmapLoader.loadFittingWidth(file, fitWidth) }.getOrNull()
     }
 
     // endregion

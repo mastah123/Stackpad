@@ -154,7 +154,7 @@ class ShareOptionsTest {
 
     @Test fun title_can_be_hidden() {
         val n = note(TextBlock("a", text = "Hi"), title = "Plan")
-        assertEquals(2, DocItems.from(n, ShareOptions(), zone, Locale.US).size)
+        assertEquals(3, DocItems.from(n, ShareOptions(), zone, Locale.US).size)
         assertEquals(1, DocItems.from(n, ShareOptions(showTitle = false), zone, Locale.US).size)
     }
 
@@ -174,7 +174,7 @@ class ShareOptionsTest {
         val n = note(TextBlock("a", text = "Hi"), title = "Plan")
         val result = DocItems.from(n, ShareOptions(showWordCount = true, showFooter = true), zone, Locale.US)
         assertTrue(result[0] is DocItem.Heading)
-        assertEquals(DocItem.Meta("2 words"), result[1])
+        assertEquals(DocItem.Meta("2 words"), result[2])
         assertEquals(DocItem.Meta(ShareDetails.FOOTER, centered = true), result.last())
     }
 
@@ -183,17 +183,17 @@ class ShareOptionsTest {
     // region palette
 
     @Test fun palette_follows_the_theme_option() {
-        assertFalse(ExportPalette.forShare(ShareOptions(theme = ShareTheme.LIGHT), appIsDark = true, noteAccent = null).page == 0xFF121218.toInt())
-        assertEquals(0xFF121218.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.DARK), false, null).page)
-        assertEquals(0xFF121218.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.APP), true, null).page)
-        assertEquals(0xFFFFFFFF.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.APP), false, null).page)
+        assertFalse(ExportPalette.forShare(ShareOptions(theme = ShareTheme.LIGHT), appIsDark = true, noteAccent = null).page == 0xFF11152A.toInt())
+        assertEquals(0xFF11152A.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.DARK), false, null).page)
+        assertEquals(0xFF11152A.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.APP), true, null).page)
+        assertEquals(0xFFFDFCFA.toInt(), ExportPalette.forShare(ShareOptions(theme = ShareTheme.APP), false, null).page)
     }
 
     @Test fun note_tint_washes_the_page_only_when_on() {
         val red = 0xFFE57373.toInt()
         val plain = ExportPalette.forShare(ShareOptions(noteTint = false), false, red)
         val tinted = ExportPalette.forShare(ShareOptions(noteTint = true), false, red)
-        assertEquals(0xFFFFFFFF.toInt(), plain.page)
+        assertEquals(0xFFFDFCFA.toInt(), plain.page)
         assertTrue(tinted.page != plain.page)
         assertEquals(0xFF, (tinted.page shr 24) and 0xFF)
         // Red stays the strongest channel, but the page is still light.

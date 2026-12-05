@@ -24,7 +24,11 @@ sealed interface DocItem {
     /** Prompt and code blocks on a tinted card; code is drawn monospaced. */
     data class Code(val text: String, val tone: BlockTone = BlockTone.CODE) : DocItem
 
-    data class Link(val title: String, val url: String) : DocItem
+    /** A link card; [image] is the saved preview picture (media file name) when pictures are included. */
+    data class Link(val title: String, val url: String, val image: String? = null) : DocItem
+
+    /** Empty space of [units] (1 unit = 1 dp of the app) between two items, such as under the title. */
+    data class Gap(val units: Int) : DocItem
 
     data class Image(val fileName: String) : DocItem
 
