@@ -25,7 +25,8 @@ object MarkdownParser {
     private val tableSeparator = Regex("^\\s*\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?\\s*$")
     private val fence = Regex("^\\s*(```|~~~)")
 
-    fun parse(markdown: String): Result {
+    /** [asNote] false keeps a first `# heading` as a heading block (for pasted pieces) instead of the note title. */
+    fun parse(markdown: String, asNote: Boolean = true): Result {
         val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split('\n')
         val (front, start) = FrontMatter.read(lines)
         val assembler = BlockAssembler()
@@ -63,7 +64,7 @@ object MarkdownParser {
                     val match = heading.find(line)!!
                     val level = match.groupValues[1].length
                     val text = inline(match.groupValues[2])
-                    if (title == null && level == 1 && assembler.isEmpty) {
+                    if (asNote && title == null && level == 1 && assembler.isEmpty) {
                         title = text.text
                     } else {
                         assembler.text(text, if (level == 1) TextLevel.H1 else if (level == 2) TextLevel.H2 else TextLevel.H3)

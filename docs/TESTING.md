@@ -445,3 +445,5 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Task list: works as before (due dates, reminders, progress, menu) and is named "Task list" in the hint, menus and Reminders screen. Old notes' checklists load unchanged.
 - [ ] Export or share a note with a checkbox list: Markdown shows `- [ ] item` / `- [x] item`; PDF/Word/text show `[ ]` / `[x]`.
 
+- [ ] Selection mode: the select-all button turns into a checked box when everything is selected and tapping it again deselects all; there is no range button. The title shows just the number. Delete removes the selected blocks and the note's Undo button brings them back. The three-dot menu: Move to new note (blocks leave this note, a message shows, the new note is in Home with them), Copy to new note (blocks stay), Delete. Pictures, audio and files in sent blocks are still there in the new note.
+- [ ] Copy in selection mode, then paste into a text block of a note: lists, checklists, quotes, headings and bold/italic come back as real blocks, not Markdown symbols. Pasted into another app it reads as Markdown.

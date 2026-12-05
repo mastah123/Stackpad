@@ -464,12 +464,9 @@ private fun NoteEditorContent(
                 SelectionTopBar(
                     selectedCount = selectedIds.size,
                     onClose = closeSelection,
-                    onSelectAll = { selectedIds = state.blocks.map { it.id }.toSet() },
-                    onSelectRange = {
-                        val picked = state.blocks.indices.filter { state.blocks[it].id in selectedIds }
-                        if (picked.size >= 2) {
-                            selectedIds = state.blocks.slice(picked.first()..picked.last()).map { it.id }.toSet()
-                        }
+                    allSelected = state.blocks.isNotEmpty() && selectedIds.size == state.blocks.size,
+                    onToggleSelectAll = {
+                        selectedIds = if (selectedIds.size == state.blocks.size) emptySet() else state.blocks.map { it.id }.toSet()
                     },
                     canMoveUp = viewModel.canMove(selectedIds, up = true),
                     canMoveDown = viewModel.canMove(selectedIds, up = false),
@@ -484,6 +481,23 @@ private fun NoteEditorContent(
                             showMessage(R.string.msg_blocks_copied)
                             closeSelection()
                         }
+                    },
+                    onDelete = {
+                        viewModel.removeBlocks(selectedIds)
+                        showMessage(R.string.msg_blocks_deleted)
+                        closeSelection()
+                    },
+                    onMoveToNewNote = {
+                        viewModel.sendToNewNote(selectedIds, move = true) { made ->
+                            showMessage(if (made) R.string.msg_blocks_moved else R.string.msg_share_empty)
+                        }
+                        closeSelection()
+                    },
+                    onCopyToNewNote = {
+                        viewModel.sendToNewNote(selectedIds, move = false) { made ->
+                            showMessage(if (made) R.string.msg_blocks_copied_to_note else R.string.msg_share_empty)
+                        }
+                        closeSelection()
                     },
                 )
             } else TopAppBar(

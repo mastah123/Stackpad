@@ -64,6 +64,7 @@ fun EditorBlockItem(
             onBackspaceAtStart = { viewModel.onBackspaceAtStart(id) },
             onOpenUrl = onOpenUrl,
             scriptMode = viewModel.scriptMode.collectAsState().value,
+            onPasteMarkdown = { at, markdown -> viewModel.pasteMarkdown(id, at, markdown) },
             modifier = modifier,
         )
 

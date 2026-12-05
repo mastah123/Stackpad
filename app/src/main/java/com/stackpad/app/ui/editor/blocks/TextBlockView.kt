@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.em
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.domain.text.FormatSpans
 import com.stackpad.app.domain.text.LatexSymbols
+import com.stackpad.app.domain.text.MarkdownPaste
 import com.stackpad.app.domain.text.ScriptMode
 import com.stackpad.app.domain.text.ScriptText
 import com.stackpad.app.ui.theme.TextHighlights
@@ -66,6 +67,7 @@ fun TextBlockView(
     onBackspaceAtStart: () -> Unit,
     onOpenUrl: (String) -> Unit,
     scriptMode: ScriptMode?,
+    onPasteMarkdown: (at: Int, markdown: String) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -122,7 +124,11 @@ fun TextBlockView(
 
     BasicTextField(
         value = value,
-        onValueChange = { pasted ->
+        onValueChange = onChange@{ pasted ->
+            // Markdown with lists, quotes, headings or code (such as Stackpad's own Copy) becomes blocks.
+            MarkdownPaste.pastedPiece(value.text, pasted.text)?.let { (at, piece) ->
+                if (onPasteMarkdown(at, piece)) return@onChange
+            }
             // Pasted AI text with LaTeX ($x^2$) becomes readable symbols (x²).
             val math = LatexSymbols.convertPaste(value.text, pasted.text, pasted.selection.end)
             // With the Math chip's Xⁿ or Xₙ on, typed letters and digits are written small.

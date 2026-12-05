@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Reload preview arrow spins while the preview loads.
 - A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
+- Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note, Copy to new note and Delete. The title shows only the number so it no longer wraps.
+- Copy in selection mode now copies Markdown (lists, checklists, quotes, headings, cards keep their style). Pasting such Markdown into a text block turns it back into real blocks.
 
 ### Fixed
 - Link previews: the picture was not showing. The download now looks like a normal browser (so more sites answer), sends the page as referrer, asks again as the app when a site refuses a browser (Wikimedia does this), accepts pictures that servers label as generic files, and the card shows the picture at a fixed height.

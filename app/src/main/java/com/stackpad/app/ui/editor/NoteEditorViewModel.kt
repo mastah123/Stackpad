@@ -20,6 +20,7 @@ import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.TextFont
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.domain.text.FormatSpans
+import com.stackpad.app.domain.text.MarkdownPaste
 import com.stackpad.app.domain.text.ScriptMode
 import com.stackpad.app.domain.text.ScriptText
 import com.stackpad.app.data.model.TextLevel
@@ -790,7 +791,73 @@ class NoteEditorViewModel(
     /** The blocks with these ids (in note order) as plain text, or null when they hold nothing to copy. */
     fun exportBlocks(ids: Set<String>): String? {
         val chosen = _state.value.blocks.filter { it.id in ids }
-        return NoteExporter.exportBlocks(chosen, ExportFormat.PLAIN).takeIf { it.isNotBlank() }
+        // Markdown keeps lists, quotes, code, headings and bold; pasting it into a Stackpad text block makes the blocks again.
+        return NoteExporter.exportBlocks(chosen, ExportFormat.MARKDOWN).takeIf { it.isNotBlank() }
+    }
+
+    /** Deletes the selected blocks (the Undo button brings them back). */
+    fun removeBlocks(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        _state.value.blocks.filter { it.id in ids }.forEach { block -> block.mediaFileName()?.let(player::stopIfPlaying) }
+        mutate { s ->
+            s.copy(
+                blocks = s.blocks.filterNot { it.id in ids }.ifEmpty { listOf(BlockFactory.text()) },
+                focusBlockId = null,
+                focusCaret = null,
+            )
+        }
+    }
+
+    private val sentMedia = HashSet<String>()
+
+    /**
+     * Puts the selected blocks into a new note. With [move] they leave this note (Undo brings them
+     * back here; the new note keeps its own copy). [onDone] says whether a note was made.
+     */
+    fun sendToNewNote(ids: Set<String>, move: Boolean, onDone: (Boolean) -> Unit) {
+        val chosen = _state.value.blocks.filter { it.id in ids }
+        if (chosen.isEmpty()) {
+            onDone(false)
+            return
+        }
+        // Pictures and recordings are shared with the new note, so they must survive when this one closes.
+        sentMedia += chosen.flatMap { it.mediaFileNames() }
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            repository.save(
+                Note(
+                    id = BlockFactory.newId(),
+                    title = "",
+                    blocks = if (chosen.last() is TextBlock) chosen else chosen + BlockFactory.text(),
+                    pinned = false,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+            if (move) removeBlocks(ids)
+            onDone(true)
+        }
+    }
+
+    /**
+     * Replaces the text of block [id] around offset [at] by the blocks [markdown] describes: text before
+     * the cursor, the new blocks, text after it. False when nothing could be made of it.
+     */
+    fun pasteMarkdown(id: String, at: Int, markdown: String): Boolean {
+        val block = _state.value.blocks.firstOrNull { it.id == id } as? TextBlock ?: return false
+        val pasted = MarkdownPaste.blocks(markdown)
+        if (pasted.isEmpty()) return false
+        val (before, after) = TextRuns.splitAround(block, at)
+        mutate { s ->
+            val index = s.blocks.indexOfFirst { it.id == id }
+            if (index < 0) return@mutate s
+            val pieces = TextRuns.normalize(listOfNotNull(before) + pasted + listOfNotNull(after)).blocks
+            val list = s.blocks.toMutableList()
+            list.removeAt(index)
+            list.addAll(index, if (pieces.last() is TextBlock) pieces else pieces + BlockFactory.text())
+            s.copy(blocks = list, focusBlockId = null, focusCaret = null)
+        }
+        return true
     }
 
     /** The note as shareable text in [format], or null when it has no content yet. */
@@ -902,7 +969,7 @@ class NoteEditorViewModel(
         fun names(blocks: List<Block>) = blocks.flatMap { it.mediaFileNames() }.toSet()
         val inUse = names(_state.value.blocks)
         val everSeen = history.snapshots().flatMap { names(it.blocks) }.toSet()
-        (everSeen - inUse).forEach(media::delete)
+        (everSeen - inUse - sentMedia).forEach(media::delete)
     }
 
     companion object {
