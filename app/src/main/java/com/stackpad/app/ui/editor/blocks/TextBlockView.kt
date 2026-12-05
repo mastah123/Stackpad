@@ -111,15 +111,23 @@ fun TextBlockView(
             spacing.multiplier?.let { type to it.em }
         }.toMap()
     }
-    val transformation = remember(block.spans, colors.primary, spanStyles) {
-        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights)
+    val headingLineHeights = remember(typography) {
+        mapOf(
+            SpanType.H1 to TextLevel.H1.textStyle(typography).lineHeight,
+            SpanType.H2 to TextLevel.H2.textStyle(typography).lineHeight,
+            SpanType.H3 to TextLevel.H3.textStyle(typography).lineHeight,
+        )
     }
-    // No fixed line height: a line with a heading is taller than a body line.
+    val transformation = remember(block.spans, colors.primary, spanStyles) {
+        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights, headingLineHeights)
+    }
+    // Body lines have the body line height (scaled with the text size); heading lines get their own through the transformation.
     val baseStyle = TextLevel.PARAGRAPH.textStyle(typography)
     val fontSize = baseStyle.fontSize * block.size.scale
     val textStyle = baseStyle.copy(
         color = colors.onSurface,
         fontSize = fontSize,
+        lineHeight = baseStyle.lineHeight * block.size.scale,
     )
 
     BasicTextField(

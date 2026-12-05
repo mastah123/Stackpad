@@ -28,6 +28,8 @@ class RichTextTransformation(
     private val styles: Map<SpanType, SpanStyle> = emptyMap(),
     /** Line height of each line-spacing span. */
     private val lineHeights: Map<SpanType, TextUnit> = emptyMap(),
+    /** Line height of a heading line (a heading's text is bigger than the body, so its lines need more room and the caret must fit them). */
+    private val headingLineHeights: Map<SpanType, TextUnit> = emptyMap(),
 ) : VisualTransformation {
 
     override fun filter(text: AnnotatedString): TransformedText {
@@ -44,6 +46,7 @@ class RichTextTransformation(
                     addStyle(ParagraphStyle(lineHeight = height), start, minOf(end + 1, raw.length))
                 } else {
                     addStyle(span.type.toSpanStyle(), start, end)
+                    headingLineHeights[span.type]?.let { addStyle(ParagraphStyle(lineHeight = it), start, minOf(end + 1, raw.length)) }
                 }
             }
             UrlUtils.findUrls(raw).forEach { url ->

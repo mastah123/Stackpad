@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
 - Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note and Copy to new note. The title shows only the number so it no longer wraps.
+- Headings inside a text block have their own line height, so heading lines no longer overlap and the caret and selection handle sit on the right line. Body line height now follows the block's text size.
 - Markdown import: `***bold italic***` no longer leaves stray stars, and `\$` shows a plain dollar sign.
 - Image and PDF export look closer to the editor: link cards show their preview picture (with "Include pictures"), quote, prompt and code cards use the editor's colors (cream quote with a thin outline and no side bar, lavender prompt, dark navy code), the page, text and card colors come from the app theme, and there is more room under the title and under the date line.
 - Image export works like a long screenshot of the whole note with the same options. A long note is no longer refused: it is cut into several pictures (between blocks when possible), all saved to the gallery and shared together.
