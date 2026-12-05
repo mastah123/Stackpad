@@ -1,5 +1,6 @@
 package com.stackpad.app.ui.editor
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -76,22 +77,20 @@ fun SelectionTopBar(
             IconButton(onClick = onDelete, enabled = selectedCount > 0, modifier = button) {
                 Icon(AppIcons.Delete, contentDescription = stringResource(R.string.action_delete_selected))
             }
-            IconButton(onClick = { menuOpen = true }, enabled = selectedCount > 0, modifier = button) {
-                Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_move_to_new_note)) },
-                    onClick = { menuOpen = false; onMoveToNewNote() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_copy_to_new_note)) },
-                    onClick = { menuOpen = false; onCopyToNewNote() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_delete_selected)) },
-                    onClick = { menuOpen = false; onDelete() },
-                )
+            Box {
+                IconButton(onClick = { menuOpen = true }, enabled = selectedCount > 0, modifier = button) {
+                    Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_move_to_new_note)) },
+                        onClick = { menuOpen = false; onMoveToNewNote() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_copy_to_new_note)) },
+                        onClick = { menuOpen = false; onCopyToNewNote() },
+                    )
+                }
             }
         },
     )

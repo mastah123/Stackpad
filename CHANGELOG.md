@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Reload preview arrow spins while the preview loads.
 - A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
-- Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note, Copy to new note and Delete. The title shows only the number so it no longer wraps.
+- Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note and Copy to new note. The title shows only the number so it no longer wraps.
+- The note menu in Home (three dots on a note) now has Copy, Share and Export (text, Markdown, image, PDF), the same as inside a note. Both share one code path.
+- The three-dot menu in selection mode opens below its button and no longer repeats Delete.
 - Copy in selection mode now copies Markdown (lists, checklists, quotes, headings, cards keep their style). Pasting such Markdown into a text block turns it back into real blocks.
 
 ### Fixed

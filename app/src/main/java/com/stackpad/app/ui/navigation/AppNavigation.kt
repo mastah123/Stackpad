@@ -77,6 +77,7 @@ fun AppNavigation(
                 onOpenArchive = { navController.navigate(ROUTE_ARCHIVE) },
                 onOpenReminders = { navController.navigate(ROUTE_REMINDERS) },
                 onOpenSettings = { navController.navigate(ROUTE_SETTINGS) },
+                media = container.mediaStorage,
             )
         }
         composable(ROUTE_SETTINGS) {

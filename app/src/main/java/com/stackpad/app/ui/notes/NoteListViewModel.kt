@@ -18,6 +18,9 @@ import com.stackpad.app.domain.notes.NoteFilter
 import com.stackpad.app.domain.notes.NoteOrganizer
 import com.stackpad.app.domain.notes.ListOrder
 import com.stackpad.app.domain.notes.TagCount
+import com.stackpad.app.data.model.Note
+import com.stackpad.app.data.prefs.SharePreferences
+import com.stackpad.app.domain.share.ShareOptions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,7 +50,22 @@ class NoteListViewModel(
     private val repository: NoteRepository,
     private val themePreferences: ThemePreferences,
     private val listPreferences: ListPreferences,
+    private val sharePreferences: SharePreferences,
 ) : ViewModel() {
+
+    val shareOptions: StateFlow<ShareOptions> = sharePreferences.options
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShareOptions())
+    val askBeforeSharing: StateFlow<Boolean> = sharePreferences.askEachTime
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun saveShareOptions(options: ShareOptions, askEachTime: Boolean) {
+        viewModelScope.launch { sharePreferences.save(options, askEachTime) }
+    }
+
+    /** Loads the whole note (the list only holds summaries) for copy, share and export. */
+    fun loadNote(id: String, onLoaded: (Note?) -> Unit) {
+        viewModelScope.launch { onLoaded(repository.load(id)) }
+    }
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -239,7 +257,7 @@ class NoteListViewModel(
 
         fun factory(container: AppContainer) = viewModelFactory {
             initializer {
-                NoteListViewModel(container.repository, container.themePreferences, container.listPreferences)
+                NoteListViewModel(container.repository, container.themePreferences, container.listPreferences, container.sharePreferences)
             }
         }
     }

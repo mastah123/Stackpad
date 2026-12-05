@@ -52,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stackpad.app.R
 import com.stackpad.app.util.NoteShortcut
 import com.stackpad.app.ui.editor.NoteOptionsSheet
+import com.stackpad.app.ui.editor.rememberNoteSharing
+import com.stackpad.app.data.media.MediaStorage
 import com.stackpad.app.ui.editor.NoteOption
 import com.stackpad.app.domain.notes.AutoTitle
 import com.stackpad.app.data.model.Folder
@@ -77,6 +79,7 @@ fun NoteListScreen(
     onOpenArchive: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenSettings: () -> Unit,
+    media: MediaStorage,
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -328,6 +331,16 @@ fun NoteListScreen(
         )
     }
 
+    val shareAskEachTime by viewModel.askBeforeSharing.collectAsStateWithLifecycle()
+    val shareOptions by viewModel.shareOptions.collectAsStateWithLifecycle()
+    val shareNote = rememberNoteSharing(
+        media = media,
+        shareOptions = shareOptions,
+        askBeforeSharing = shareAskEachTime,
+        onSaveOptions = { options, askEachTime -> viewModel.saveShareOptions(options, askEachTime) },
+        showMessage = { res -> scope.launch { snackbar.showSnackbar(context.getString(res)) } },
+    )
+
     val optionsNote = optionsNoteId?.let { id -> ui.notes?.firstOrNull { it.id == id } }
     if (optionsNote != null) {
         val sheetOptions = remember {
@@ -351,7 +364,7 @@ fun NoteListScreen(
             archived = false,
             locked = optionsNote.locked,
             options = sheetOptions,
-            canShare = false,
+            canShare = true,
             onDismiss = { optionsNoteId = null },
             onToggleTag = { tag -> viewModel.toggleTag(optionsNote.id, tag, tag in optionsNote.tags) },
             onNewTag = {
@@ -360,7 +373,11 @@ fun NoteListScreen(
                 addTagDialog = true
             },
             onSelectColor = { viewModel.setColor(optionsNote.id, it) },
-            onShare = {},
+            onShare = { target ->
+                val id = optionsNote.id
+                optionsNoteId = null
+                viewModel.loadNote(id) { note -> shareNote(target, note) }
+            },
             onOption = { option ->
                 optionsNoteId = null
                 when (option) {

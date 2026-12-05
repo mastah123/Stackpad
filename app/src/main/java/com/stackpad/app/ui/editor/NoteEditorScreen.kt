@@ -182,135 +182,14 @@ private fun NoteEditorContent(
         scope.launch { snackbar.showSnackbar(context.getString(resId)) }
     }
 
-    val fileExporter = remember { NoteFileExporter(context, media) }
-
-    val gallerySaver = remember { GallerySaver(context) }
-    var pendingImageNote by remember { mutableStateOf<Note?>(null) }
-    var pendingPdfNote by remember { mutableStateOf<Note?>(null) }
-    var pendingOptions by remember { mutableStateOf(ShareOptions()) }
-    /** Which share the options sheet is open for, or null when it is closed. */
-    var optionsSheetFor by remember { mutableStateOf<ShareTarget?>(null) }
-
-    /** The note's color as 0xAARRGGBB, or null for a plain note. */
-    fun accentOf(note: Note): Int? = NoteColors.accent(note.color)?.toArgb()
-
-    /** Renders the note as one PNG, saves it to the gallery, then opens the share sheet. */
-    fun shareImage(note: Note, options: ShareOptions, saveToGallery: Boolean) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val title = com.stackpad.app.domain.notes.AutoTitle.orDefault(note.title, note.createdAt)
-            val result = runCatching { fileExporter.toPng(note, options, appIsDark, accentOf(note)) }
-            val file = result.getOrNull()
-            if (file == null) {
-                showMessage(if (result.exceptionOrNull() is NoteTooTallException) R.string.msg_share_too_tall else R.string.msg_share_render_failed)
-                return@launch
-            }
-            if (saveToGallery) {
-                val saved = gallerySaver.savePng(file, "${fileExporter.baseName(note)}-${System.currentTimeMillis()}")
-                showMessage(if (saved) R.string.msg_image_saved else R.string.msg_image_save_failed)
-            } else {
-                showMessage(R.string.msg_image_save_failed)
-            }
-            if (!shareFile(context, file, "image/png", title)) showMessage(R.string.msg_share_failed)
-        }
-    }
-
-    val storagePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        pendingImageNote?.let { shareImage(it, pendingOptions, saveToGallery = granted) }
-        pendingImageNote = null
-    }
-
-    // The person picks where the PDF is saved; afterwards it is shared too.
-    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        val note = pendingPdfNote
-        pendingPdfNote = null
-        if (uri == null || note == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val title = com.stackpad.app.domain.notes.AutoTitle.orDefault(note.title, note.createdAt)
-            val result = runCatching { fileExporter.toPdf(note, pendingOptions, appIsDark, accentOf(note)) }
-            val file = result.getOrNull()
-            if (file == null) {
-                showMessage(R.string.msg_share_render_failed)
-                return@launch
-            }
-            val saved = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } != null
-                }.getOrDefault(false)
-            }
-            if (!saved) {
-                showMessage(R.string.msg_pdf_save_failed)
-                return@launch
-            }
-            showMessage(R.string.msg_pdf_saved)
-            if (!shareFile(context, file, "application/pdf", title)) showMessage(R.string.msg_share_failed)
-        }
-    }
-
-    /** Shares the open note as an image or a PDF with [options]. */
-    fun shareVisual(target: ShareTarget, options: ShareOptions) {
-        val note = viewModel.exportNote()
-        if (note == null) {
-            showMessage(R.string.msg_share_empty)
-            return
-        }
-        pendingOptions = options
-        if (target == ShareTarget.IMAGE) {
-            // Android 9 and older must be allowed to write to the gallery first.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                pendingImageNote = note
-                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            } else {
-                shareImage(note, options, saveToGallery = true)
-            }
-        } else {
-            pendingPdfNote = note
-            pdfLauncher.launch(fileExporter.baseName(note))
-        }
-    }
-
-    fun share(target: ShareTarget) {
-        val title = com.stackpad.app.domain.notes.AutoTitle.orDefault(state.title, state.createdAt)
-        when (target) {
-            ShareTarget.COPY -> {
-                val text = viewModel.exportText(ExportFormat.PLAIN)
-                if (text == null) {
-                    showMessage(R.string.msg_share_empty)
-                } else {
-                    clipboard.setText(AnnotatedString(text))
-                    showMessage(R.string.msg_note_copied)
-                }
-            }
-            ShareTarget.TEXT, ShareTarget.MARKDOWN -> {
-                val format = if (target == ShareTarget.TEXT) ExportFormat.PLAIN else ExportFormat.MARKDOWN
-                val text = viewModel.exportText(format)
-                when {
-                    text == null -> showMessage(R.string.msg_share_empty)
-                    !shareText(context, title, text) -> showMessage(R.string.msg_share_failed)
-                }
-            }
-            ShareTarget.IMAGE, ShareTarget.PDF ->
-                if (askBeforeSharing) optionsSheetFor = target else shareVisual(target, shareOptions)
-            ShareTarget.OPTIONS -> optionsSheetFor = target
-        }
-    }
-
-    optionsSheetFor?.let { target ->
-        ShareOptionsSheet(
-            initial = shareOptions,
-            dontShowAgain = !askBeforeSharing,
-            confirmLabel = if (target == ShareTarget.OPTIONS) R.string.share_save_options else R.string.share_confirm,
-            onDismiss = { optionsSheetFor = null },
-            onConfirm = { options, dontShowAgain ->
-                optionsSheetFor = null
-                viewModel.saveShareOptions(options, askEachTime = !dontShowAgain)
-                if (target != ShareTarget.OPTIONS) shareVisual(target, options)
-            },
-        )
-    }
+    val shareNote = rememberNoteSharing(
+        media = media,
+        shareOptions = shareOptions,
+        askBeforeSharing = askBeforeSharing,
+        onSaveOptions = { options, askEachTime -> viewModel.saveShareOptions(options, askEachTime) },
+        showMessage = { showMessage(it) },
+    )
+    fun share(target: ShareTarget) = shareNote(target, viewModel.exportNote())
 
     // Save what has been typed (and keep a running recording) when the app goes to the background.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
