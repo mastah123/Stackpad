@@ -30,6 +30,7 @@ import com.stackpad.app.domain.notes.AutoTitle
 import com.stackpad.app.domain.share.ShareOptions
 import com.stackpad.app.ui.theme.NoteColors
 import com.stackpad.app.util.shareFile
+import com.stackpad.app.util.shareFiles
 import com.stackpad.app.util.shareText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,19 +68,22 @@ fun rememberNoteSharing(
     fun shareImage(note: Note, options: ShareOptions, saveToGallery: Boolean) {
         scope.launch {
             val title = AutoTitle.orDefault(note.title, note.createdAt)
-            val result = runCatching { fileExporter.toPng(note, options, appIsDark, accentOf(note)) }
-            val file = result.getOrNull()
-            if (file == null) {
+            val result = runCatching { fileExporter.toPngs(note, options, appIsDark, accentOf(note)) }
+            val files = result.getOrNull()
+            if (files.isNullOrEmpty()) {
                 showMessage(if (result.exceptionOrNull() is NoteTooTallException) R.string.msg_share_too_tall else R.string.msg_share_render_failed)
                 return@launch
             }
             if (saveToGallery) {
-                val saved = gallerySaver.savePng(file, "${fileExporter.baseName(note)}-${System.currentTimeMillis()}")
+                val stamp = System.currentTimeMillis()
+                val saved = files.withIndex().all { (i, file) ->
+                    gallerySaver.savePng(file, "${fileExporter.baseName(note)}-$stamp-${i + 1}")
+                }
                 showMessage(if (saved) R.string.msg_image_saved else R.string.msg_image_save_failed)
             } else {
                 showMessage(R.string.msg_image_save_failed)
             }
-            if (!shareFile(context, file, "image/png", title)) showMessage(R.string.msg_share_failed)
+            if (!shareFiles(context, files, "image/png", title)) showMessage(R.string.msg_share_failed)
         }
     }
 

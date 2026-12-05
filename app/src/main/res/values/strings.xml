@@ -416,7 +416,7 @@
     <string name="share_image">Image</string>
     <string name="share_pdf">PDF</string>
     <string name="msg_share_render_failed">Could not create the file. Nothing was shared.</string>
-    <string name="msg_share_too_tall">This note is too long for one image. Share it as PDF instead.</string>
+    <string name="msg_share_too_tall">This note is too long to export as pictures. Share it as PDF instead.</string>
     <string name="action_back">Back</string>
     <plurals name="editor_word_count">
         <item quantity="one">%d word</item>

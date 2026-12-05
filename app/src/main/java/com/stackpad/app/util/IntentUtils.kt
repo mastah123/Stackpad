@@ -61,3 +61,24 @@ fun shareFile(context: Context, file: java.io.File, mimeType: String, title: Str
 } catch (e: IllegalArgumentException) {
     false
 }
+
+/** Opens the share sheet for several files (such as the pieces of a long image) from the app's cache `exports/` folder. */
+fun shareFiles(context: Context, files: List<java.io.File>, mimeType: String, title: String): Boolean {
+    if (files.size == 1) return shareFile(context, files.first(), mimeType, title)
+    return try {
+        val uris = ArrayList(files.map { androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) })
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            clipData = android.content.ClipData.newRawUri(title, uris.first()).also { clip -> uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) } }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
+    }
+}

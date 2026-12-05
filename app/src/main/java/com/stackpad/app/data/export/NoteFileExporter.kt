@@ -8,6 +8,7 @@ import android.graphics.pdf.PdfDocument
 import com.stackpad.app.data.media.MediaStorage
 import com.stackpad.app.data.model.Note
 import com.stackpad.app.domain.export.DocItems
+import com.stackpad.app.domain.export.ImageSlices
 import com.stackpad.app.domain.export.Paginator
 import com.stackpad.app.domain.share.ExportPalette
 import com.stackpad.app.domain.share.ShareOptions
@@ -25,31 +26,50 @@ class NoteFileExporter(private val context: Context, private val media: MediaSto
     private val directory: File get() = File(context.cacheDir, "exports").apply { mkdirs() }
 
     /**
-     * One tall PNG. [appIsDark] decides the page when the theme option is "match app"; [noteAccent] is the
-     * note's color (0xAARRGGBB) or null. Throws [NoteTooTallException] when the note would not fit in [MAX_IMAGE_HEIGHT] pixels.
+     * The note as a long picture, like a long screenshot. A very long note is cut into several PNGs
+     * (each at most [MAX_IMAGE_HEIGHT] pixels), preferably between two blocks. [appIsDark] decides the page when
+     * the theme option is "match app"; [noteAccent] is the note's color (0xAARRGGBB) or null.
+     * Throws [NoteTooTallException] only when more than [MAX_IMAGES] pictures would be needed.
      */
-    suspend fun toPng(note: Note, options: ShareOptions, appIsDark: Boolean, noteAccent: Int?): File = withContext(Dispatchers.Default) {
+    suspend fun toPngs(note: Note, options: ShareOptions, appIsDark: Boolean, noteAccent: Int?): List<File> = withContext(Dispatchers.Default) {
         val palette = ExportPalette.forShare(options, appIsDark, noteAccent)
         val painter = DocPainter(IMAGE_WIDTH - 2 * IMAGE_MARGIN, media, palette, options.textSize.scale)
         val prepared = DocItems.from(note, options).map(painter::prepare)
-        val height = IMAGE_MARGIN * 2 + prepared.sumOf { it.height } + painter.gap * (prepared.size - 1).coerceAtLeast(0)
-        if (height > MAX_IMAGE_HEIGHT) throw NoteTooTallException()
+        // Where each block starts, measured from the top of the picture.
+        val tops = ArrayList<Int>()
+        var y = IMAGE_MARGIN
+        prepared.forEach { item -> tops += y; y += item.height + painter.gap }
+        val total = (y - painter.gap + IMAGE_MARGIN).coerceAtLeast(1)
+        val cuts = ImageSlices.cuts(total, tops, MAX_IMAGE_HEIGHT)
+        if (cuts.size - 1 > MAX_IMAGES) throw NoteTooTallException()
 
-        val bitmap = Bitmap.createBitmap(IMAGE_WIDTH, height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        try {
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(palette.page)
-            canvas.translate(IMAGE_MARGIN.toFloat(), IMAGE_MARGIN.toFloat())
-            prepared.forEach { item ->
-                item.draw(canvas)
-                canvas.translate(0f, (item.height + painter.gap).toFloat())
+        directory.listFiles()?.forEach { it.delete() }
+        val files = ArrayList<File>()
+        for (index in 0 until cuts.size - 1) {
+            val from = cuts[index]
+            val to = cuts[index + 1]
+            val bitmap = Bitmap.createBitmap(IMAGE_WIDTH, to - from, Bitmap.Config.ARGB_8888)
+            try {
+                val canvas = Canvas(bitmap)
+                canvas.drawColor(palette.page)
+                prepared.forEachIndexed { i, item ->
+                    // Only blocks that reach into this slice are drawn.
+                    if (tops[i] + item.height > from && tops[i] < to) {
+                        canvas.save()
+                        canvas.translate(IMAGE_MARGIN.toFloat(), (tops[i] - from).toFloat())
+                        item.draw(canvas)
+                        canvas.restore()
+                    }
+                }
+                val suffix = if (cuts.size > 2) "-${index + 1}" else ""
+                val file = File(directory, "${baseName(note)}$suffix.png")
+                file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) { "PNG encoding failed" } }
+                files += file
+            } finally {
+                bitmap.recycle()
             }
-            val file = newFile(note, "png")
-            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) { "PNG encoding failed" } }
-            file
-        } finally {
-            bitmap.recycle()
         }
+        files
     }
 
     /** Pages of the chosen size, looking like [toPng]. Items that fit are kept whole; taller ones continue on the next page. */
@@ -116,7 +136,8 @@ class NoteFileExporter(private val context: Context, private val media: MediaSto
     private companion object {
         const val IMAGE_WIDTH = 1080
         const val IMAGE_MARGIN = 54
-        const val MAX_IMAGE_HEIGHT = 12_000
+        const val MAX_IMAGE_HEIGHT = 8_000
+        const val MAX_IMAGES = 20
         const val PAGE_MARGIN = 40
         const val PAGE_NUMBER_SIZE = 10f
     }
