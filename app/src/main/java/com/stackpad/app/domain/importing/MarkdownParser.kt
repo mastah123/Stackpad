@@ -188,7 +188,7 @@ object MarkdownParser {
         return out.build()
     }
 
-    private const val ESCAPABLE = "\\`*_{}[]()#+-.!|~<>"
+    private const val ESCAPABLE = "\\`*_{}[]()#+-.!|~<>$"
 
     private fun scan(src: String, out: StyledTextBuilder, bold: Boolean, italic: Boolean, underline: Boolean, strike: Boolean) {
         val plain = StringBuilder()
@@ -200,6 +200,10 @@ object MarkdownParser {
             val c = src[i]
             when {
                 c == '\\' && i + 1 < src.length && src[i + 1] in ESCAPABLE -> { plain.append(src[i + 1]); i += 2 }
+                src.startsWith("***", i) && src.indexOf("***", i + 3) > i + 3 -> {
+                    val end = src.indexOf("***", i + 3)
+                    flush(); scan(src.substring(i + 3, end), out, true, true, underline, strike); i = end + 3
+                }
                 src.startsWith("**", i) || src.startsWith("__", i) -> {
                     val delimiter = src.substring(i, i + 2)
                     val end = src.indexOf(delimiter, i + 2)
