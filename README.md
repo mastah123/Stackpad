@@ -5,7 +5,12 @@
 <h1 align="center">Stackpad</h1>
 
 <p align="center">
-  A block-based note app for Android. Mix text, lists, checklists, images, tables, voice notes, links and prompts in one note.
+  A fast, private, block-based note app for Android.<br>
+  Mix text, lists, checklists, pictures, tables, voice notes, links and prompts in one note.
+</p>
+
+<p align="center">
+  <a href="https://github.com/mastah123/stackpad/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-4F46E5?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -16,57 +21,75 @@
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/home.svg" width="22%" alt="Home screen">
+  <img src="docs/screenshots/editor.svg" width="22%" alt="Editor">
+  <img src="docs/screenshots/cards.svg" width="22%" alt="Cards and lists">
+  <img src="docs/screenshots/share.svg" width="22%" alt="Share and export">
+</p>
+
+## Overview
+
+Stackpad keeps every note as a stack of compact blocks, laid out tightly like chat messages. Each block is its own
+type, so a note can be a checklist, a small spreadsheet, a voice memo and a page of text at once. Everything is stored
+on the device: there is no account, no cloud sync and no analytics.
+
+## Download
+
+Get the latest APK from the [Releases page](https://github.com/mastah123/stackpad/releases/latest) and open it on your
+phone (Android 8.0 or newer). Android may ask you to allow installs from your browser or file manager the first time.
+Builds from every commit are also available as workflow artifacts under [Actions](https://github.com/mastah123/stackpad/actions).
+
+## Highlights
+
+- **Blocks for everything**: text, bullet, numbered, letter and checkbox lists (nested up to four levels), pictures, tables with formulas, voice notes, links with previews, prompt, quote and code cards, dividers.
+- **Rich text**: headings, bold, italic, underline, strikethrough, fonts, highlights and line spacing on any selection; a Math chip with exponents, indexes and grouped symbols.
+- **Organize**: folders, tags, colors, pinning, search with filters, list or grid, trash, version history and per-note lock.
+- **Import and export**: Google Keep, Markdown (also Obsidian and Notion), Evernote, Word and PDF in; text, Markdown, long images and PDF out; full backups and automatic backups.
+- **Private by design**: local storage, optional app lock, no tracking. The internet is used only to fetch link previews.
+- **Quick capture**: share text, links or pictures into Stackpad from other apps, open `.md` and `.txt` files with it, a Quick Settings tile and a home-screen widget.
+
 ## Features
 
-Every note is a stack of compact blocks, laid out tightly like chat messages.
+### Blocks
 
 | Block | What it does |
 | --- | --- |
-| **Text** | One line per block, so each line can be H1, H2, H3 or normal. **Bold**, *italic*, underline. URLs are highlighted and open when tapped. |
-| **List** (menu) | **Bullets**, **Numbers** and **Letters**: long items wrap under the text, never under the marker. **Checklist**: rounded card with a progress tracker, drag handles to reorder, a percentage, due dates with reminder notifications (overdue dates are highlighted), and an "x" to remove it. The checklist menu has **Auto-sort done items** (animated), **Hide completed** (with a "N done" line), **Done items to the bottom**, **Sort by due date**, **Uncheck all** and **Delete completed**; Uncheck all and Delete completed offer Undo. |
-| **Image** (+ menu) | Full width, from the gallery or camera. Tap for full-screen zoom, edit it (crop, rotate, flip, straighten, restore original), or remove it with the "x". |
-| **Table** (+ menu) | Small spreadsheet with `+ - * /`, parentheses, cell references such as `=A1+B1*2`, and `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT` over ranges such as `=SUM(A1:A5)`. The table menu **imports a CSV file** (comma, semicolon or tab separated; replaces the table, with Undo) and **exports the table as a CSV** you can share (formulas are exported as their results). |
-| **Audio** (+ menu) | Voice-message style row: play, animated waveform you can tap or drag to seek, duration, 1x / 1.5x / 2x speed, and "x". Recorded in app. |
-| **Link** (+ menu) | Title and URL with validation; opens in the browser. |
-| **Cards** (menu) | **Prompt**: monospace card with a one-tap copy button. **Quote**: indented italic quotation with an accent bar. **Code**: monospace block with a copy button. |
-| **Divider** (+ menu) | A horizontal rule between parts of a note. |
+| **Text** | Plain lines live in one block so you can select and copy many lines at once. Any line can be H1, H2 or H3. URLs are highlighted and open when tapped. |
+| **Lists** | Bullets, numbers, letters and checklists, with nesting up to four levels. Checklists have a progress tracker, drag handles, due dates with reminders, auto-sort, hide completed and delete completed. |
+| **Image** | Full width, from the gallery or camera. Zoom, crop, rotate, flip, straighten, color looks, mark up, restore the original. |
+| **Table** | A small spreadsheet with `+ - * /`, cell references and `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`. Import and export CSV. |
+| **Audio** | Voice-message style row with waveform seeking, duration and 1x, 1.5x and 2x speed. |
+| **Link** | Title and address with a downloaded preview picture, or the site's icon and description when there is no picture. |
+| **Cards** | Prompt and code cards with a copy button, and quote cards. Each card color matches its job. |
+| **Divider** | A horizontal rule between parts of a note. |
 
-Also:
+### Writing
 
-- **Side menu** (top-left button, or swipe right): slides in at 80% of the screen width and pushes the notes to the right. Tap the visible notes, press back or swipe left to close. Icons along its bottom switch between **Home** (All notes, Pinned, Reminders and Trash with counts, plus the theme button), **Folders** (your folders and No folder, with + to add one) and **Tags** (a "Filter tags" box, a sort button, and note counts). Picking a folder or tag shows its notes and closes the menu. Settings is the gear at the top.
-- **Home**: a rounded search bar with the menu button inside it, then **PINNED** and **RECENT** sections with the layout and sort icons on the first header. Notes are rounded cards (time, bold title, a two-line text preview with no pictures in the list, tag chips, pin icon, accent bar for pinned or colored notes, and a three-dot menu with Pin, Move to folder, Add tag and Move to trash); the grid shows the same cards with a formatted preview. A note with no title is named after the date and time it was created (e.g. "Note 24-11-2026 04:09 PM"). **Reminders** (menu) lists every unchecked checklist item with a due date, overdue first; tap one to open its note. An empty Home shows a rotating tip and a **Create a new note** button. Folder and tag views keep a top bar with Search, layout, sort and, for folders, a three-dot menu with Rename and Delete.
-- **Lists and tags**: in the editor, List > Bullets, Numbers or Letters opens a third row of styles (• ○ ▪; 1. I. i.; a. A. α.), and Checklist opens **Checkbox list** (simple tick boxes; Enter adds an item) or **Task list** (due dates, reminders and progress), and Add > Image opens Gallery and Photo, all in the same horizontal style as the other options. The tags row sits above the title with an **Add tag** chip that opens a pop-up to pick tags or create one.
-- **Sort and group**: the sort icon opens a sheet with **Sort by** (date edited, date created, title, and direction) and **Group by** (default, none, Abc, year, week, month). Pinned notes stay on top. Pictures keep their original, so re-cropping starts from the untouched picture.
-- **Look**: Plus Jakarta Sans for all text (SIL Open Font License), thin rounded line icons from Lucide (ISC license), a warm off-white light theme with navy text, a coral accent and soft pink, blue, lavender and green tints, and a deep navy dark theme. Fonts and icons are bundled; licenses are in `docs/licenses/`.
-- **Motion**: the menu slides with a spring (and follows your finger), notes animate when they are added, removed, pinned or re-sorted, the list/grid switch and screen changes fade and slide, and the new-note button scales in and out.
-- **Import from Google Keep**: Settings > Import > Google Keep, then choose the Takeout `.zip` (export Keep from takeout.google.com). Text and list notes, labels (as tags), colors, pinned state, links, pictures and dates are imported; importing the same zip again adds nothing new. Audio and drawing attachments and notes in Keep's trash are skipped.
-- **More imports** (Settings > Import): Markdown and text files or zips (also Obsidian and Notion exports), Evernote `.enex`, Word `.docx` and PDF. Several files can be picked at once and importing the same file again adds nothing new. PDF text is a best-effort reading (PDFs store no structure); a scanned PDF becomes a note with its pages as pictures.
-- **Share** from the editor's 3-dot menu: copy, plain text, Markdown, a single **image** (PNG, saved to your gallery in Pictures/Stackpad, then shared) or a **PDF** (saved where you choose, then shared). Image and PDF copy the note's layout: the app's text sizes, list markers, full-width pictures, block colors, checklist cards with progress, and table grids, without any buttons or handles. **Share options** (a sheet before sharing, with "Don't show this again" and a Share options row in the menu) let you pick a light, dark or match-app page, note color, text size, PDF page size and page numbers, hide completed tasks or pictures, leave out empty lines, list items, checklists, tables and cards, and add the title, word count, dates, tags or a footer. The same menu sets the note **color**.
-- **Tags** are added from the Tag chip in the add bar (tap a tag to add or remove it, "+" creates one); tags show above the title and tap to remove.
-- **Picture extras**: the picture editor has an **Adjust** tab (crop, rotate, flip, straighten, a colour look - Mono, Sepia, Vivid, Cool, Warm - and a saved size of Original, Large, Medium or Small) and a **Mark up** tab (pen, highlighter, blur, pixelate and text). Marks are placed on the cropped picture, so cropping or rotating afterwards removes them. The picture menu's **Copy text from picture** reads text on the phone (Latin alphabet, using Google ML Kit, adds about 5 MB) and adds it below the picture.
-- **Version history**: the note menu's **Version history** lists earlier versions of the note (about one every 10 minutes of editing, up to 20 per note). Open one to see it, then restore it; the current text is kept as a version first and Undo brings it back. History is not part of backups.
-- **Quick Settings tile**: add the "New note" tile from your phone's Quick Settings editor to open a blank note in one tap. The home-screen widget also has a new-note button.
-- **Text runs**: plain text lines live in one block, so you can select and copy many lines at once. Any line can be a heading (H1 to H3). A table, list, picture or card ends a run: text, then a table, then text is three blocks. Inserting a block in the middle of text splits it at the cursor, and removing a block between two texts joins them. In block selection, "Select everything between" fills the gap between the first and last selected block.
-- **Share into Stackpad**: choose Stackpad in another app's share menu to save text, links or pictures as a new note (web addresses become link cards; a shared page title becomes the note title). **Open with Stackpad**: a `.md`, `.markdown` or `.txt` file opened from a file manager or another app becomes a new note, with its formatting.
-- **Math chip** (next to Cards): Xⁿ and Xₙ write exponents and indexes as you type (or on the selection), and groups (Operators, Compare, Greek, Calculus, Sets and logic, Arrows, Special) type symbols at the cursor. Web addresses in text, including bare ones like `github.com/user`, are tappable links.
-- **Link previews**: a link card shows the page's title and picture, or the picture itself when the address is an image. The picture is downloaded once and saved with the note. This is the only thing that uses the internet (the app asks for the Internet permission only for this).
-- **Markdown**: bold, italic, underline, ~~strikethrough~~, headings, nested lists, tables, quotes and code are written when you share or export as Markdown and read back when you import or open a `.md` file. Math from AI chats (`$x^2$`, `\(\alpha\)`, `\frac{a}{b}`) is turned into readable symbols (x², α, a/b) when you paste it, share it in or import it.
-- **Export all notes as Markdown** (Settings): one zip with a `.md` file per note, a folder per Stackpad folder and a shared `media/` folder with pictures. Locked and trashed notes are left out; audio is not included.
-- **Automatic backup** (Settings): pick a folder and a daily or weekly schedule; Stackpad writes `stackpad-auto-<date>.zip` there and keeps the last 7. "Back up now" runs it on demand. Android decides the exact time, and backups are not encrypted.
-- The add bar groups blocks: **+** (image, camera, audio, link, table, divider), Text, List, Cards, Tag.
-- **Select blocks** to copy them as text or move them up and down, or copy the whole note.
-- **Lock a single note** behind your screen lock, even with app lock off.
-- **Backup and restore**: export every note with its images and audio to a zip, and merge it back later without overwriting newer edits.
-- **App lock** with your fingerprint, face or screen lock, plus a hidden preview in recent apps.
-- **Home-screen widget** with a new-note button and your latest note.
-- **Undo / redo** in the editor.
-- **List or grid**: a button in the note list switches between a list and a two-column staggered grid (remembered). Note cards show a **formatted preview** of the start of each note (headings, bold, lists, checklists, quotes, code, tables, audio and a small picture), cut off with a fade. Pictures use small cached thumbnails so scrolling stays smooth.
-- A small faded line under the editor title shows the **word count** and when the note was created.
-- Cards have colors that match their job: checklist green, table teal, link blue, prompt purple, quote amber, code slate, audio rose.
-- **Folders** (managed from the note list; rename and delete are icons in the top bar when a folder is selected; a new note made while a folder is selected goes into it), **tags** and **colors** to organize notes, with filters in the note list.
-- **Trash** with restore; notes are erased after 30 days.
-- **Sort** by last edited, date created or title.
-- Note list with word-based **search** (highlighted matches, filters by folder, tag and color), **pin**, and **multi-select** (long-press) to pin, file, tag or trash several notes at once, autosave, and a light/dark theme that follows the system by default with a manual override.
+- Format selected letters with fonts, highlight colors, line spacing and sizes; headings keep their size.
+- Strikethrough and underline, kept in Markdown, previews, PDF and image exports.
+- LaTeX such as `$x^2$` or `\frac{a}{b}` pasted from AI chats becomes readable symbols; the Math chip types exponents, indexes and symbols by group.
+- Web addresses in text and in lists are detected and tappable.
+- Undo and redo in the editor; select blocks to move, copy, delete, or send them to a new note.
+
+### Organize
+
+- Folders, tags and note colors, with search filters for each. Pin, archive, multi-select, trash (erased after 30 days).
+- Sort by date edited, date created or title; group by none, Abc, year, week or month.
+- Formatted previews on note cards in a list or a two-column grid.
+- Version history (about one version every 10 minutes of editing, up to 20 per note) with restore.
+
+### Import and export
+
+- **Import**: Google Keep Takeout, Markdown and text (also Obsidian and Notion), Evernote `.enex`, Word `.docx` and PDF.
+- **Share**: copy, plain text, Markdown, a long picture (saved to your gallery) or a PDF, with options for theme, text size, pictures, clean-up, title and details.
+- **Backup**: full zip backup and restore (merges without overwriting newer edits), Markdown export of all notes, and automatic daily or weekly backups to a folder you choose.
+
+### Everywhere
+
+- Share into Stackpad from other apps, open `.md`, `.markdown` and `.txt` files directly, Quick Settings tile and a home-screen widget.
+- App lock with fingerprint, face or screen lock, a hidden preview in recent apps, and lock for a single note.
+- Plus Jakarta Sans, Lucide icons, a warm light theme and a dark theme, with motion on lists, menus and screens.
 
 ## Tech stack
 
@@ -152,6 +175,13 @@ Unit tests cover the formula evaluator, span editing, URL handling, list markers
 - App lock uses the phone's screen lock. If that lock is removed from the phone, app lock turns itself off. It locks again after 30 seconds in the background. It does not encrypt the notes on disk.
 - The widget shows the most recently edited note and refreshes when you leave the app and about every 30 minutes.
 - Recording stops automatically after 10 minutes.
+
+## Documentation
+
+- [CHANGELOG](CHANGELOG.md): what changed in each version
+- [Manual test checklist](docs/TESTING.md)
+- [Signing setup](docs/SIGNING.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ## License
 
