@@ -16,6 +16,7 @@ Not goals: cloud sync, accounts, a relay server, syncing when the two devices ar
 | Language and UI | Rust with Slint (a pure Rust UI, no web view) |
 | Conflicts | Newest edit wins; the losing copy is kept in the note's version history |
 | Sync scope | Notes, folders and tags; pictures, audio and files; trash state and settings |
+| Repository | One repository: the desktop app lives in a `desktop/` folder next to the Android app |
 | Pairing | Scan a QR once; the pairing is remembered and later syncs only need both apps open on the same Wi-Fi |
 
 ## Flow
@@ -28,7 +29,7 @@ Not goals: cloud sync, accounts, a relay server, syncing when the two devices ar
 
 ## Proposed architecture
 
-A Cargo workspace in a separate repository (or a `desktop/` folder in this one; see open questions).
+A Cargo workspace in the `desktop/` folder of this repository, next to the Android app. The golden test files and the sync protocol notes are shared in the same repository, so a format change and its tests go in one commit. Desktop builds use their own GitHub Actions workflow and their own release assets, so the Android pipeline and its signing secrets stay untouched.
 
 - `stackpad-core`: note model and block types, JSON codec compatible with the phone's format, SQLite storage (`rusqlite`), version history, search text, Markdown and plain-text export and import, formulas for tables, LaTeX and script conversion.
 - `stackpad-sync`: pairing, discovery, the sync protocol and the merge rules. No UI; testable with two in-memory stores.
@@ -103,7 +104,7 @@ Sync must be idempotent: running it twice in a row changes nothing the second ti
 
 ## Phases
 
-1. **Core and compatibility**: `stackpad-core` with the codec and golden tests against files made by the phone app.
+1. **Core and compatibility**: `desktop/` Cargo workspace with `stackpad-core` with the codec and golden tests against files made by the phone app.
 2. **Android sync groundwork**: migration 5 to 6 (tombstones, folder `updatedAt`, device identity), unit tests for the merge rules.
 3. **Sync protocol**: `stackpad-sync` and the Android client, tested end to end with two in-memory stores, then over a real network.
 4. **Desktop shell**: window, note list, folders, tags, search, trash, settings, and the QR screen. Read and edit as plain text first.
@@ -122,7 +123,6 @@ Each phase is released separately and ships with its entry in the manual test ch
 
 ## Open questions
 
-- Repository: a separate `stackpad-desktop` repository, or a `desktop/` folder here with shared docs and golden files?
 - Locked notes: on the phone this means the screen lock. What should the computer do (ask for the computer's login, a separate password, or do not sync them)?
 - Trash: should the 30-day auto-erase run on both devices, and should an erase on one device delete on the other?
 - Limits: a maximum size for media transferred in one sync, and what to do on a metered connection.

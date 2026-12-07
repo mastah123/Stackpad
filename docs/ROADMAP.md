@@ -22,7 +22,7 @@ promised or scheduled, and none of it is built yet.
 
 ## Desktop and sync
 
-- A desktop app in Rust (Slint) that syncs with the phone over Wi-Fi after a one-time QR pairing. See the [design proposal](DESKTOP.md).
+- A desktop app in Rust (Slint) that syncs with the phone over Wi-Fi after a one-time QR pairing. See the [design proposal](DESKTOP.md); it will live in a `desktop/` folder of this repository.
 
 ## Quality
 

@@ -36,9 +36,16 @@ on the device: there is no account, no cloud sync and no analytics.
 
 ## Download
 
-Get the latest APK from the [Releases page](https://github.com/mastah123/stackpad/releases/latest) and open it on your
-phone (Android 8.0 or newer). Android may ask you to allow installs from your browser or file manager the first time.
+| Platform | Status | Get it |
+| --- | --- | --- |
+| **Android** 8.0 or newer | Available | [Download the APK](https://github.com/mastah123/stackpad/releases/latest) |
+| **Windows, macOS, Linux** | Planned, not built yet | See the [desktop proposal](docs/DESKTOP.md) |
+
+Open the APK on your phone. Android may ask you to allow installs from your browser or file manager the first time.
 Builds from every commit are also available as workflow artifacts under [Actions](https://github.com/mastah123/stackpad/actions).
+
+When the desktop app exists, its installers will be listed here and on the Releases page, with Wi-Fi sync to the phone
+by scanning a QR code.
 
 ## Highlights
 
