@@ -104,7 +104,7 @@ Sync must be idempotent: running it twice in a row changes nothing the second ti
 
 ## Phases
 
-1. **Core and compatibility**: `desktop/` Cargo workspace with `stackpad-core` with the codec and golden tests against files made by the phone app.
+1. **Core and compatibility** (batch 1, written): `desktop/` Cargo workspace with `stackpad-core` with the codec and golden tests against files made by the phone app.
 2. **Android sync groundwork**: migration 5 to 6 (tombstones, folder `updatedAt`, device identity), unit tests for the merge rules.
 3. **Sync protocol**: `stackpad-sync` and the Android client, tested end to end with two in-memory stores, then over a real network.
 4. **Desktop shell**: window, note list, folders, tags, search, trash, settings, and the QR screen. Read and edit as plain text first.
