@@ -182,6 +182,7 @@ Unit tests cover the formula evaluator, span editing, URL handling, list markers
 - [Manual test checklist](docs/TESTING.md)
 - [Signing setup](docs/SIGNING.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Desktop app and Wi-Fi sync (proposal)](docs/DESKTOP.md)
 
 ## License
 

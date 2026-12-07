@@ -20,6 +20,10 @@ promised or scheduled, and none of it is built yet.
 - Image and PDF export that matches the editor even more closely (link icons, code labels, bigger bullets).
 - Include audio in the Markdown export of all notes.
 
+## Desktop and sync
+
+- A desktop app in Rust (Slint) that syncs with the phone over Wi-Fi after a one-time QR pairing. See the [design proposal](DESKTOP.md).
+
 ## Quality
 
 - More automated tests for the Android screens (today the unit tests cover the pure logic).
