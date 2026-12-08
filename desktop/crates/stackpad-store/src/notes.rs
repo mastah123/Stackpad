@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use rusqlite::params;
 use stackpad_core::search;
+use stackpad_core::sync_model::EntryKind;
 use stackpad_core::tags::{self, TagCount};
 use stackpad_core::trash;
 use stackpad_core::{Note, NoteSummary};
@@ -11,6 +12,7 @@ use stackpad_core::{Note, NoteSummary};
 use crate::error::Result;
 use crate::rows::{read_note, read_summaries, write_note};
 use crate::store::Store;
+use crate::tombstones::{clear_tombstone, record_tombstone};
 use crate::versions::capture;
 
 const ACTIVE: &str = "trashed_at IS NULL AND archived = 0";
@@ -23,6 +25,7 @@ impl Store {
             capture(&tx, &previous, &draft.title, &draft.blocks, false, now)?;
         }
         write_note(&tx, draft, now)?;
+        clear_tombstone(&tx, EntryKind::Note, &draft.id)?;
         tx.commit()?;
         Ok(())
     }
@@ -96,48 +99,48 @@ impl Store {
         Ok(tags::count(&per_note))
     }
 
-    pub fn set_pinned(&mut self, ids: &[String], pinned: bool) -> Result<()> {
+    pub fn set_pinned(&mut self, ids: &[String], pinned: bool, now: i64) -> Result<()> {
         self.for_each_id(ids, |tx, id| {
             tx.execute(
-                "UPDATE notes SET pinned = ?1 WHERE id = ?2",
-                params![pinned, id],
+                "UPDATE notes SET pinned = ?1, updated_at = ?2 WHERE id = ?3",
+                params![pinned, now, id],
             )?;
             Ok(())
         })
     }
 
-    pub fn set_archived(&mut self, ids: &[String], archived: bool) -> Result<()> {
+    pub fn set_archived(&mut self, ids: &[String], archived: bool, now: i64) -> Result<()> {
         self.for_each_id(ids, |tx, id| {
             tx.execute(
-                "UPDATE notes SET archived = ?1 WHERE id = ?2",
-                params![archived, id],
+                "UPDATE notes SET archived = ?1, updated_at = ?2 WHERE id = ?3",
+                params![archived, now, id],
             )?;
             Ok(())
         })
     }
 
-    pub fn set_folder(&mut self, ids: &[String], folder_id: Option<&str>) -> Result<()> {
+    pub fn set_folder(&mut self, ids: &[String], folder_id: Option<&str>, now: i64) -> Result<()> {
         self.for_each_id(ids, |tx, id| {
             tx.execute(
-                "UPDATE notes SET folder_id = ?1 WHERE id = ?2",
-                params![folder_id, id],
+                "UPDATE notes SET folder_id = ?1, updated_at = ?2 WHERE id = ?3",
+                params![folder_id, now, id],
             )?;
             Ok(())
         })
     }
 
-    pub fn set_color(&mut self, id: &str, color: i32) -> Result<()> {
+    pub fn set_color(&mut self, id: &str, color: i32, now: i64) -> Result<()> {
         self.conn.execute(
-            "UPDATE notes SET color = ?1 WHERE id = ?2",
-            params![color, id],
+            "UPDATE notes SET color = ?1, updated_at = ?2 WHERE id = ?3",
+            params![color, now, id],
         )?;
         Ok(())
     }
 
-    pub fn set_tags(&mut self, id: &str, new_tags: &[String]) -> Result<()> {
+    pub fn set_tags(&mut self, id: &str, new_tags: &[String], now: i64) -> Result<()> {
         self.conn.execute(
-            "UPDATE notes SET tags = ?1 WHERE id = ?2",
-            params![tags::serialize(new_tags), id],
+            "UPDATE notes SET tags = ?1, updated_at = ?2 WHERE id = ?3",
+            params![tags::serialize(new_tags), now, id],
         )?;
         Ok(())
     }
@@ -158,43 +161,61 @@ impl Store {
 
     pub fn move_to_trash(&mut self, id: &str, now: i64) -> Result<()> {
         self.conn.execute(
-            "UPDATE notes SET trashed_at = ?1 WHERE id = ?2",
+            "UPDATE notes SET trashed_at = ?1, updated_at = ?1 WHERE id = ?2",
             params![now, id],
         )?;
         Ok(())
     }
 
-    pub fn restore_from_trash(&mut self, id: &str) -> Result<()> {
-        self.conn
-            .execute("UPDATE notes SET trashed_at = NULL WHERE id = ?1", [id])?;
+    pub fn restore_from_trash(&mut self, id: &str, now: i64) -> Result<()> {
+        self.conn.execute(
+            "UPDATE notes SET trashed_at = NULL, updated_at = ?1 WHERE id = ?2",
+            params![now, id],
+        )?;
         Ok(())
     }
 
     /// Permanently deletes the note and its history. Media files are the caller's job: see
     /// [`Store::used_media_names`].
-    pub fn delete_forever(&mut self, id: &str) -> Result<()> {
+    pub fn delete_forever(&mut self, id: &str, now: i64) -> Result<()> {
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM note_versions WHERE note_id = ?1", [id])?;
-        tx.execute("DELETE FROM notes WHERE id = ?1", [id])?;
+        if tx.execute("DELETE FROM notes WHERE id = ?1", [id])? > 0 {
+            record_tombstone(&tx, EntryKind::Note, id, now)?;
+        }
         tx.commit()?;
         Ok(())
     }
 
     /// Deletes every note in the trash. Returns how many.
-    pub fn empty_trash(&mut self) -> Result<usize> {
-        self.delete_where("trashed_at IS NOT NULL", &[])
+    pub fn empty_trash(&mut self, now: i64) -> Result<usize> {
+        self.delete_where("trashed_at IS NOT NULL", &[], now)
     }
 
     /// Deletes notes that have been in the trash longer than the retention period. Returns how many.
     pub fn purge_expired_trash(&mut self, now: i64) -> Result<usize> {
         self.delete_where(
             "trashed_at IS NOT NULL AND trashed_at <= ?1",
-            [trash::cutoff(now)],
+            &[&trash::cutoff(now)],
+            now,
         )
     }
 
-    fn delete_where(&mut self, filter: &str, args: &[&dyn rusqlite::ToSql]) -> Result<usize> {
+    fn delete_where(
+        &mut self,
+        filter: &str,
+        args: &[&dyn rusqlite::ToSql],
+        now: i64,
+    ) -> Result<usize> {
         let tx = self.conn.transaction()?;
+        let ids: Vec<String> = {
+            let mut statement = tx.prepare(&format!("SELECT id FROM notes WHERE {filter}"))?;
+            let rows = statement.query_map(args, |row| row.get(0))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        for id in &ids {
+            record_tombstone(&tx, EntryKind::Note, id, now)?;
+        }
         tx.execute(
             &format!(
                 "DELETE FROM note_versions WHERE note_id IN (SELECT id FROM notes WHERE {filter})"

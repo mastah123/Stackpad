@@ -5,11 +5,13 @@ use std::collections::BTreeSet;
 use rusqlite::{OptionalExtension, params};
 use stackpad_core::backup::{FORMAT_VERSION, MergeDecision, RestoreSummary, decide};
 use stackpad_core::folder_name;
+use stackpad_core::sync_model::EntryKind;
 use stackpad_core::{BackupFile, Folder};
 
 use crate::error::Result;
 use crate::rows::{read_notes, write_note};
 use crate::store::Store;
+use crate::tombstones::clear_tombstone;
 
 /// What a merge did, and which media files the merged notes need.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,13 +47,14 @@ impl Store {
             id,
             name,
             created_at,
+            updated_at,
         } in &backup.folders
         {
             if let Some(name) = folder_name::normalize(name) {
                 if known.insert(id.clone()) {
                     tx.execute(
-                        "INSERT INTO folders (id, name, created_at) VALUES (?1, ?2, ?3)",
-                        params![id, name, created_at],
+                        "INSERT INTO folders (id, name, created_at, updated_at) VALUES (?1, ?2, ?3, ?4)",
+                        params![id, name, created_at, updated_at.max(created_at)],
                     )?;
                 }
             }
@@ -86,6 +89,7 @@ impl Store {
                 }
             }
             write_note(&tx, &note, incoming.updated_at)?;
+            clear_tombstone(&tx, EntryKind::Note, &note.id)?;
             match decision {
                 MergeDecision::Add => summary.added += 1,
                 _ => summary.updated += 1,

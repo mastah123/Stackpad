@@ -11,8 +11,11 @@ mod notes;
 mod rows;
 mod schema;
 mod store;
+mod sync;
+mod tombstones;
 mod versions;
 
 pub use backup::MergeResult;
 pub use error::{Error, Result};
 pub use store::Store;
+pub use sync::SyncEntry;

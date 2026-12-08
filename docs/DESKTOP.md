@@ -70,7 +70,7 @@ An alternative with fewer parts is a password-authenticated key exchange (SPAKE2
 ## Sync protocol (draft)
 
 1. **Hello**: protocol version, device ids, current time. Clock skew above a few minutes is reported to the user before anything is merged.
-2. **Manifests**: each side sends, for every note and folder, `id`, `updatedAt`, deleted flag and a content hash, plus its tombstones. Size is small (tens of bytes per note).
+2. **Manifests**: each side sends, for every note and folder, `kind`, `id`, `updatedAt` and a deleted flag (a deletion is listed with its deletion time). No content hash: a note's `updatedAt` is kept unchanged when it is copied, so equal times mean equal notes. Size is small (tens of bytes per note).
 3. **Plan**: each side works out what is new, changed or deleted on the other side since their last sync.
 4. **Notes**: changed notes are sent as backup-format JSON.
 5. **Media**: the media file names each transferred note uses (`mediaFileNames`) are compared by name and SHA-256; missing files are sent in chunks and can resume.
@@ -83,6 +83,14 @@ Merge rules:
 - Deleted on one side and edited on the other: the later of the deletion time and the edit time wins.
 - Folders follow the same rules; a note whose folder was deleted moves to no folder.
 - Media files are never overwritten: a name that exists with different content is stored under a new name and the block is updated.
+
+Details settled in batch 3a (`stackpad-sync`, `plan.rs`):
+
+- "Changed" means changed since the last sync of these two devices (every note counts as changed on a first sync). The peer's times are shifted by the measured clock offset (`clock.rs`); a skew above 5 minutes stops the sync.
+- Deletions are remembered for 90 days (`TOMBSTONE_RETENTION_DAYS`). A device offline longer than that may bring a deleted note back.
+- Moving to the trash, restoring, pinning, archiving, filing, coloring and tagging are edits and set `updatedAt` (the phone must do the same in migration 6; today it does not). Deleting a folder counts as an edit of its notes.
+- The list shown to the user is sorted by `updatedAt`, so organizing a note also moves it to the top.
+- Folders are copied before notes so a note finds its folder; a note whose folder does not exist here loses the folder.
 
 Sync must be idempotent: running it twice in a row changes nothing the second time.
 
@@ -106,8 +114,8 @@ Sync must be idempotent: running it twice in a row changes nothing the second ti
 
 1. **Core and compatibility** (batch 1, written): `desktop/` Cargo workspace with `stackpad-core` with the codec and golden tests against files made by the phone app.
    Batch 2 adds `stackpad-store` (SQLite: notes, folders, trash, search, version history, backup merge).
-2. **Android sync groundwork**: migration 5 to 6 (tombstones, folder `updatedAt`, device identity), unit tests for the merge rules.
-3. **Sync protocol**: `stackpad-sync` and the Android client, tested end to end with two in-memory stores, then over a real network.
+2. **Android sync groundwork** (batch 3b): migration 5 to 6 (tombstones, folder `updatedAt`, device identity), unit tests for the merge rules.
+3. **Sync protocol**: `stackpad-sync` (merge rules and messages: batch 3a, written; tested with two in-memory stores) and the Android client (batch 3c), tested end to end with two in-memory stores, then over a real network.
 4. **Desktop shell**: window, note list, folders, tags, search, trash, settings, and the QR screen. Read and edit as plain text first.
 5. **Rich editor and block types**, one block type per step.
 6. **Import and export**, then image tools.

@@ -5,7 +5,7 @@ use rusqlite::Connection;
 use crate::error::{Error, Result};
 
 /// The layout version this code writes (stored in SQLite's `user_version`).
-pub const CURRENT_VERSION: i32 = 1;
+pub const CURRENT_VERSION: i32 = 2;
 
 const CREATE_V1: &str = "
 CREATE TABLE IF NOT EXISTS notes (
@@ -41,7 +41,19 @@ CREATE TABLE IF NOT EXISTS note_versions (
 CREATE INDEX IF NOT EXISTS index_note_versions_note_id ON note_versions (note_id);
 ";
 
-/// Creates the tables on a new database and refuses one made by a newer app.
+/// Version 2: folders remember when they changed, and deletions are remembered for sync.
+const MIGRATE_V2: &str = "
+ALTER TABLE folders ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+UPDATE folders SET updated_at = created_at;
+CREATE TABLE IF NOT EXISTS tombstones (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    deleted_at INTEGER NOT NULL,
+    PRIMARY KEY (kind, id)
+);
+";
+
+/// Creates or upgrades the tables and refuses one made by a newer app.
 pub fn prepare(conn: &Connection) -> Result<()> {
     let found: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if found > CURRENT_VERSION {
@@ -51,6 +63,9 @@ pub fn prepare(conn: &Connection) -> Result<()> {
         });
     }
     conn.execute_batch(CREATE_V1)?;
+    if found < 2 {
+        conn.execute_batch(MIGRATE_V2)?;
+    }
     conn.execute_batch(&format!("PRAGMA user_version = {CURRENT_VERSION};"))?;
     Ok(())
 }

@@ -11,6 +11,7 @@ pub mod history;
 pub mod note;
 pub mod search;
 pub mod searchable;
+pub mod sync_model;
 pub mod tags;
 pub mod trash;
 pub mod utf16;

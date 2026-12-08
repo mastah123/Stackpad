@@ -2,8 +2,9 @@
 
 use stackpad_core::block::{Block, DividerBlock, ImageBlock, TextBlock, TextLevel, TextSize};
 use stackpad_core::history::{INTERVAL_MS, MAX_VERSIONS};
+use stackpad_core::sync_model::EntryKind;
 use stackpad_core::trash::RETENTION_DAYS;
-use stackpad_core::{BackupFile, Note};
+use stackpad_core::{BackupFile, Folder, Note};
 use stackpad_store::Store;
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
@@ -61,7 +62,7 @@ fn lists_separate_active_archived_and_trashed_notes() {
     for (id, at) in [("a", 10), ("b", 30), ("c", 20)] {
         store.save_note(&note(id, id, "x"), at).unwrap();
     }
-    store.set_archived(&["c".to_string()], true).unwrap();
+    store.set_archived(&["c".to_string()], true, 40).unwrap();
     store.move_to_trash("a", 99).unwrap();
     let active: Vec<_> = store
         .active_notes()
@@ -72,7 +73,7 @@ fn lists_separate_active_archived_and_trashed_notes() {
     assert_eq!(active, ["b"]);
     assert_eq!(store.archived_notes().unwrap()[0].id, "c");
     assert_eq!(store.trashed_notes().unwrap()[0].id, "a");
-    store.restore_from_trash("a").unwrap();
+    store.restore_from_trash("a", 100).unwrap();
     assert_eq!(store.active_notes().unwrap().len(), 2);
 }
 
@@ -198,7 +199,7 @@ fn trash_lifecycle_purge_and_empty() {
     assert_eq!(store.purge_expired_trash(now).unwrap(), 1);
     assert!(store.note("old").unwrap().is_none());
     assert!(store.note("recent").unwrap().is_some());
-    assert_eq!(store.empty_trash().unwrap(), 1);
+    assert_eq!(store.empty_trash(now).unwrap(), 1);
     assert!(store.note("kept").unwrap().is_some());
 }
 
@@ -207,7 +208,7 @@ fn deleting_forever_also_removes_the_history() {
     let mut store = store();
     store.save_note(&note("n", "T", "v1"), 1).unwrap();
     store.save_note(&note("n", "T", "v2"), 2).unwrap();
-    store.delete_forever("n").unwrap();
+    store.delete_forever("n", 3).unwrap();
     assert!(store.note("n").unwrap().is_none());
     assert!(store.versions("n").unwrap().is_empty());
 }
@@ -231,14 +232,14 @@ fn folders_are_cleaned_sorted_and_deleting_one_frees_its_notes() {
     assert_eq!(names, ["archive", "Work stuff"]);
 
     store.save_note(&note("n", "T", "x"), 1).unwrap();
-    store.set_folder(&["n".to_string()], Some("f1")).unwrap();
+    store.set_folder(&["n".to_string()], Some("f1"), 5).unwrap();
     assert_eq!(
         store.note("n").unwrap().unwrap().folder_id.as_deref(),
         Some("f1")
     );
-    assert!(store.rename_folder("f1", "Projects").unwrap());
-    assert!(!store.rename_folder("nope", "X").unwrap());
-    store.delete_folder("f1").unwrap();
+    assert!(store.rename_folder("f1", "Projects", 6).unwrap());
+    assert!(!store.rename_folder("nope", "X", 6).unwrap());
+    store.delete_folder("f1", 7).unwrap();
     assert_eq!(store.note("n").unwrap().unwrap().folder_id, None);
     assert_eq!(store.folders().unwrap().len(), 1);
 }
@@ -344,4 +345,142 @@ fn a_database_file_keeps_its_notes_after_reopening() {
     assert_eq!(reopened.note("n1").unwrap().unwrap().title, "Kept");
     drop(reopened);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn organizing_a_note_counts_as_an_edit() {
+    let mut store = store();
+    store.save_note(&note("n", "T", "x"), 10).unwrap();
+    let ids = ["n".to_string()];
+    store.set_pinned(&ids, true, 20).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 20);
+    store.set_color("n", 2, 30).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 30);
+    store.set_tags("n", &["a".to_string()], 40).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 40);
+    store.move_to_trash("n", 50).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 50);
+    store.restore_from_trash("n", 60).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 60);
+}
+
+#[test]
+fn folders_remember_when_they_changed_and_deleting_one_edits_its_notes() {
+    let mut store = store();
+    store.create_folder("f1", "Work", 5).unwrap();
+    store.save_note(&note("n", "T", "x"), 6).unwrap();
+    store.set_folder(&["n".to_string()], Some("f1"), 7).unwrap();
+    store.rename_folder("f1", "Jobs", 20).unwrap();
+    assert_eq!(store.folders().unwrap()[0].updated_at, 20);
+    store.delete_folder("f1", 30).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().updated_at, 30);
+}
+
+fn entry_of(store: &Store, id: &str) -> Option<(i64, bool)> {
+    store
+        .sync_entries()
+        .unwrap()
+        .into_iter()
+        .find(|e| e.id == id)
+        .map(|e| (e.updated_at, e.deleted))
+}
+
+#[test]
+fn deletions_are_remembered_until_the_thing_comes_back() {
+    let mut store = store();
+    store.save_note(&note("n", "T", "x"), 10).unwrap();
+    assert_eq!(entry_of(&store, "n"), Some((10, false)));
+    store.delete_forever("n", 20).unwrap();
+    assert_eq!(entry_of(&store, "n"), Some((20, true)));
+    store.save_note(&note("n", "T", "y"), 30).unwrap();
+    assert_eq!(entry_of(&store, "n"), Some((30, false)));
+
+    store.create_folder("f", "Work", 1).unwrap();
+    store.delete_folder("f", 40).unwrap();
+    assert_eq!(entry_of(&store, "f"), Some((40, true)));
+}
+
+#[test]
+fn emptying_and_purging_the_trash_leave_deletions_behind() {
+    let mut store = store();
+    for id in ["a", "b"] {
+        store.save_note(&note(id, id, "x"), 1).unwrap();
+        store.move_to_trash(id, 2).unwrap();
+    }
+    store.empty_trash(50).unwrap();
+    assert_eq!(entry_of(&store, "a"), Some((50, true)));
+    assert_eq!(entry_of(&store, "b"), Some((50, true)));
+}
+
+#[test]
+fn old_deletions_are_forgotten() {
+    let mut store = store();
+    store.save_note(&note("n", "T", "x"), 1).unwrap();
+    store.delete_forever("n", 10).unwrap();
+    let now = 10 + 91 * DAY_MS;
+    assert_eq!(store.purge_tombstones(now).unwrap(), 1);
+    assert_eq!(entry_of(&store, "n"), None);
+}
+
+#[test]
+fn a_pulled_note_keeps_its_time_and_can_keep_ours_as_a_version() {
+    let mut store = store();
+    store.save_note(&note("n", "Mine", "local"), 100).unwrap();
+    let mut theirs = note("n", "Theirs", "remote");
+    theirs.updated_at = 500;
+    store.apply_pulled_note(&theirs, true, 600).unwrap();
+    let kept = store.note("n").unwrap().unwrap();
+    assert_eq!(kept.title, "Theirs");
+    assert_eq!(kept.updated_at, 500);
+    let versions = store.versions("n").unwrap();
+    assert_eq!(versions.len(), 1);
+    assert_eq!(versions[0].title, "Mine");
+
+    let mut again = note("n", "Third", "x");
+    again.updated_at = 700;
+    store.apply_pulled_note(&again, false, 800).unwrap();
+    assert_eq!(store.versions("n").unwrap().len(), 1);
+}
+
+#[test]
+fn a_pulled_note_in_an_unknown_folder_loses_the_folder() {
+    let mut store = store();
+    let mut incoming = note("n", "T", "x");
+    incoming.folder_id = Some("gone".into());
+    store.apply_pulled_note(&incoming, false, 1).unwrap();
+    assert_eq!(store.note("n").unwrap().unwrap().folder_id, None);
+}
+
+#[test]
+fn applying_a_deletion_removes_the_thing_and_keeps_the_peers_time() {
+    let mut store = store();
+    store.create_folder("f", "Work", 1).unwrap();
+    store.save_note(&note("n", "T", "x"), 2).unwrap();
+    store.set_folder(&["n".to_string()], Some("f"), 3).unwrap();
+    store.apply_deletion(EntryKind::Folder, "f", 90).unwrap();
+    assert_eq!(entry_of(&store, "f"), Some((90, true)));
+    let n = store.note("n").unwrap().unwrap();
+    assert_eq!((n.folder_id, n.updated_at), (None, 3));
+    store.apply_deletion(EntryKind::Note, "n", 95).unwrap();
+    assert!(store.note("n").unwrap().is_none());
+    assert_eq!(entry_of(&store, "n"), Some((95, true)));
+}
+
+#[test]
+fn a_pulled_folder_replaces_ours() {
+    let mut store = store();
+    store.create_folder("f", "Old", 1).unwrap();
+    store
+        .apply_pulled_folder(&Folder {
+            id: "f".into(),
+            name: "New".into(),
+            created_at: 1,
+            updated_at: 9,
+        })
+        .unwrap();
+    let folders = store.folders().unwrap();
+    assert_eq!(
+        (folders[0].name.as_str(), folders[0].updated_at),
+        ("New", 9)
+    );
 }

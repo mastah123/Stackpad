@@ -60,6 +60,9 @@ pub struct Folder {
     pub name: String,
     #[serde(default)]
     pub created_at: i64,
+    /// When the folder was last renamed. Older backups do not have it (0).
+    #[serde(default)]
+    pub updated_at: i64,
 }
 
 /// What the note list shows for a note: no blocks, only a text preview.
