@@ -61,3 +61,29 @@ pub struct Folder {
     #[serde(default)]
     pub created_at: i64,
 }
+
+/// What the note list shows for a note: no blocks, only a text preview.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NoteSummary {
+    pub id: String,
+    pub title: String,
+    pub preview: String,
+    pub pinned: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub folder_id: Option<String>,
+    pub tags: Vec<String>,
+    pub color: i32,
+    pub trashed_at: Option<i64>,
+    pub locked: bool,
+    pub archived: bool,
+}
+
+/// An earlier state of a note, as shown in the history list.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NoteVersion {
+    pub id: i64,
+    pub saved_at: i64,
+    pub title: String,
+    pub blocks: Vec<Block>,
+}

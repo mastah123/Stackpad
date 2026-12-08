@@ -1,0 +1,12 @@
+[package]
+name = "stackpad-store"
+description = "Stackpad local storage: notes, folders and version history in SQLite."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+stackpad-core = { path = "../stackpad-core" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json.workspace = true

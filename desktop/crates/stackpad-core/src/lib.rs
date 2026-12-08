@@ -6,9 +6,15 @@
 
 pub mod backup;
 pub mod block;
+pub mod folder_name;
+pub mod history;
 pub mod note;
+pub mod search;
+pub mod searchable;
+pub mod tags;
+pub mod trash;
 pub mod utf16;
 
 pub use backup::{BackupError, BackupFile, BackupFolder, BackupNote};
 pub use block::Block;
-pub use note::{Folder, Note};
+pub use note::{Folder, Note, NoteSummary, NoteVersion};

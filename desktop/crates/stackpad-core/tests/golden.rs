@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 use stackpad_core::backup::{
-    decode_blocks, encode_blocks, is_safe_media_name, is_supported_version,
+    MergeDecision, decide, decode_blocks, encode_blocks, is_safe_media_name, is_supported_version,
 };
 use stackpad_core::block::{Block, SpanType, TextLevel, TextSize};
 use stackpad_core::utf16;
@@ -25,9 +25,10 @@ fn golden_backup_round_trips_unchanged() {
 fn golden_backup_has_every_block_kind() {
     let backup = BackupFile::parse(GOLDEN).unwrap();
     let blocks = &backup.notes[0].blocks;
-    assert_eq!(blocks.len(), 11);
+    assert_eq!(blocks.len(), 12);
     assert!(matches!(blocks[0], Block::Text(_)));
     assert!(matches!(blocks[10], Block::Code(_)));
+    assert!(matches!(blocks[11], Block::Divider(_)));
     assert_eq!(backup.folders[0].name, "Work");
     assert_eq!(backup.notes[1].trashed_at, Some(1796300000000));
 }
@@ -163,4 +164,25 @@ fn media_names_cannot_escape_the_media_folder() {
     assert!(!is_safe_media_name("a\\b.jpg"));
     assert!(!is_safe_media_name("a..b"));
     assert!(!is_safe_media_name(&"a".repeat(101)));
+}
+
+#[test]
+fn restore_never_overwrites_newer_edits() {
+    assert_eq!(decide(None, 5), MergeDecision::Add);
+    assert_eq!(decide(Some(5), 6), MergeDecision::Replace);
+    assert_eq!(decide(Some(5), 5), MergeDecision::Skip);
+    assert_eq!(decide(Some(6), 5), MergeDecision::Skip);
+}
+
+#[test]
+fn search_text_skips_blank_blocks_and_locked_notes() {
+    let backup = BackupFile::parse(GOLDEN).unwrap();
+    let text = backup.notes[0].search_text();
+    assert!(text.starts_with("Hello 😀 world\nSecond line\none\ntwo\nTo do\nship\nrest"));
+    assert!(text.contains("a b\n1 =A2*2"));
+    assert!(text.contains("Example https://example.com"));
+    assert!(!text.contains("pic-1.jpg"));
+    let mut locked = backup.notes[0].clone();
+    locked.locked = true;
+    assert_eq!(locked.search_text(), "");
 }

@@ -87,3 +87,29 @@ pub fn is_safe_media_name(name: &str) -> bool {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
+
+/// Counts shown to the user after a restore.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RestoreSummary {
+    pub added: usize,
+    pub updated: usize,
+    pub skipped: usize,
+}
+
+/// What to do with a note from a backup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MergeDecision {
+    Add,
+    Replace,
+    Skip,
+}
+
+/// A note is added when it is new, replaces the local copy only when the backup's version is
+/// strictly newer, and is otherwise skipped, so restoring never overwrites newer local edits.
+pub fn decide(existing_updated_at: Option<i64>, incoming_updated_at: i64) -> MergeDecision {
+    match existing_updated_at {
+        None => MergeDecision::Add,
+        Some(existing) if incoming_updated_at > existing => MergeDecision::Replace,
+        Some(_) => MergeDecision::Skip,
+    }
+}

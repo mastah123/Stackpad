@@ -5,8 +5,8 @@ Rust code for the Stackpad desktop app and Wi-Fi sync. Work in progress, built i
 
 | Batch | Contents | Status |
 | --- | --- | --- |
-| 1 | `stackpad-core`: note and block model, the phone's backup JSON, UTF-16 text offsets, golden test file | Written, to be verified by CI |
-| 2 | Local storage (SQLite), search text, version history | Not started |
+| 1 | `stackpad-core`: note and block model (all 11 block types), the phone's backup JSON, UTF-16 text offsets, golden test file | Written, to be verified by CI |
+| 2 | `stackpad-store`: SQLite storage, search, tags, folders, trash, version history, backup merge; the phone's tag, search, trash and history rules in `stackpad-core` | Written, to be verified by CI |
 | 3 | Sync protocol and the Android side | Not started |
 | 4 | Slint app shell: list, folders, tags, search, trash, QR screen | Not started |
 | 5+ | Editor and block types, import and export, packaging | Not started |

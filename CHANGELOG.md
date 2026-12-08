@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page with no picture shows the site's icon, name and short description instead (saved with the note like the picture), and the card opens the link when tapped.
 - Web addresses inside list items are links too: colored, and they open when tapped.
 - Selection mode: the select-all button changes to a checked box and deselects everything when tapped again; a Delete button removes the selected blocks (the Undo button brings them back); a three-dot menu has Move to new note and Copy to new note. The title shows only the number so it no longer wraps.
+- Desktop batch 2: `stackpad-store` (SQLite storage: save, list, search, tags, folders, trash, version history, backup snapshot and merge) and the phone's tag, search, trash, history and folder-name rules in `stackpad-core`. Also fixed batch 1, which was missing the divider block. Pure logic modules pass their tests locally (20); the database code is verified by CI only.
 - Desktop batch 1 (`desktop/`): Rust workspace with `stackpad-core` (note and block model, the phone's backup JSON, UTF-16 text offsets, safe media names) and golden tests, plus a Desktop GitHub Actions workflow that runs only for `desktop/` changes. Not compiled yet; CI will be the first build.
 - README download section lists Android (available) and desktop (planned, not built).
 - Added `docs/DESKTOP.md`, a design proposal for a Rust desktop app and Wi-Fi sync (not built), linked from the README and the roadmap.

@@ -243,6 +243,11 @@ pub struct CodeBlock {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DividerBlock {
+    pub id: String,
+}
+
 /// One building block of a note.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -257,6 +262,7 @@ pub enum Block {
     Prompt(PromptBlock),
     Quote(QuoteBlock),
     Code(CodeBlock),
+    Divider(DividerBlock),
 }
 
 impl Block {
@@ -272,6 +278,7 @@ impl Block {
             Block::Prompt(b) => &b.id,
             Block::Quote(b) => &b.id,
             Block::Code(b) => &b.id,
+            Block::Divider(b) => &b.id,
         }
     }
 
