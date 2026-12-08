@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/stackpad-core", "crates/stackpad-store", "crates/stackpad-sync"]
+members = ["crates/stackpad-core", "crates/stackpad-store", "crates/stackpad-sync", "crates/stackpad-link"]
 resolver = "3"
 
 [workspace.package]

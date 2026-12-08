@@ -84,6 +84,8 @@ Merge rules:
 - Folders follow the same rules; a note whose folder was deleted moves to no folder.
 - Media files are never overwritten: a name that exists with different content is stored under a new name and the block is updated.
 
+Session as built in batch 3c-1 (`stackpad-link`, `session.rs`): the device that connects plans for both, so the two never disagree. Order: optional `Pair` (QR code), `Hello` both ways (clock check), the server's `Manifest`, the client's `Plan` (what it wants), the server's `Content`, the client's `Push` (its content and deletions), media requests both ways, `Done` both ways. Media files are sent whole, one message each, up to 64 MiB (larger files are skipped, and a note then shows a missing picture); there are no chunks or hashes, and a file whose name already exists is never replaced. Nothing is applied until all media has arrived; applying is not one database transaction, but a stopped sync can be run again. Not built yet: discovery on the network (mDNS), the QR picture, and the phone side.
+
 Details settled in batch 3a (`stackpad-sync`, `plan.rs`):
 
 - "Changed" means changed since the last sync of these two devices (every note counts as changed on a first sync). The peer's times are shifted by the measured clock offset (`clock.rs`); a skew above 5 minutes stops the sync.
@@ -115,7 +117,7 @@ Sync must be idempotent: running it twice in a row changes nothing the second ti
 1. **Core and compatibility** (batch 1, written): `desktop/` Cargo workspace with `stackpad-core` with the codec and golden tests against files made by the phone app.
    Batch 2 adds `stackpad-store` (SQLite: notes, folders, trash, search, version history, backup merge).
 2. **Android sync groundwork** (batch 3b): migration 5 to 6 (tombstones, folder `updatedAt`, device identity), unit tests for the merge rules.
-3. **Sync protocol**: `stackpad-sync` (merge rules and messages: batch 3a, written; tested with two in-memory stores) and the Android client (batch 3c), tested end to end with two in-memory stores, then over a real network.
+3. **Sync protocol**: `stackpad-sync` (merge rules and messages: batch 3a, written; tested with two in-memory stores), `stackpad-link` (certificates, pairing, TLS, the session: batch 3c-1, written, tested over TLS on the loopback address) and the Android client (batch 3c-2: scanner, BouncyCastle certificate, client, settings button; then discovery), tested end to end with two in-memory stores, then over a real network.
 4. **Desktop shell**: window, note list, folders, tags, search, trash, settings, and the QR screen. Read and edit as plain text first.
 5. **Rich editor and block types**, one block type per step.
 6. **Import and export**, then image tools.

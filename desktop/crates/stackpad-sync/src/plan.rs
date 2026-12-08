@@ -22,7 +22,8 @@ pub struct Step {
     pub kind: EntryKind,
     pub id: String,
     pub action: Action,
-    /// Only with `Pull`: our version had changes too, so keep it in the history before replacing.
+    /// Only with `Push` and `Pull`: both sides had changes, so whoever is replaced keeps their
+    /// copy in the history first (nothing happens if they have no live copy).
     pub keep_local_version: bool,
 }
 
@@ -86,9 +87,9 @@ fn decide(ours: Option<Entry>, theirs: Option<Entry>, context: &Context) -> Opti
     };
     let both_changed = our_change && their_change;
     Some(match (we_win, ours.deleted, theirs.deleted) {
-        (true, false, _) => (Action::Push, false),
+        (true, false, _) => (Action::Push, both_changed),
         (true, true, _) => (Action::DeletePeer, false),
-        (false, _, false) => (Action::Pull, both_changed && !ours.deleted),
+        (false, _, false) => (Action::Pull, both_changed),
         (false, _, true) => (Action::DeleteLocal, false),
     })
 }
@@ -176,7 +177,7 @@ mod tests {
         );
         assert_eq!(
             one(&[live("x", 30)], &[live("x", 20)], &c),
-            Some((Action::Push, false))
+            Some((Action::Push, true))
         );
     }
 
@@ -197,7 +198,7 @@ mod tests {
         );
         assert_eq!(
             one(&[live("x", 40)], &[gone("x", 30)], &c),
-            Some((Action::Push, false))
+            Some((Action::Push, true))
         );
         assert_eq!(
             one(&[gone("x", 30)], &[live("x", 20)], &c),
@@ -205,7 +206,7 @@ mod tests {
         );
         assert_eq!(
             one(&[gone("x", 20)], &[live("x", 30)], &c),
-            Some((Action::Pull, false))
+            Some((Action::Pull, true))
         );
     }
 
@@ -223,23 +224,11 @@ mod tests {
         let c = ctx(Some(10), 0);
         assert_eq!(
             one(&[live("x", 20)], &[gone("x", 20)], &c),
-            Some((Action::Push, false))
+            Some((Action::Push, true))
         );
         assert_eq!(
             one(&[gone("x", 20)], &[live("x", 20)], &c),
-            Some((Action::Pull, false))
-        );
-        // Both deleted at the same time needs nothing; a live entry against it is covered above.
-        assert_eq!(
-            one(
-                &[live("x", 20)],
-                &[Entry {
-                    deleted: true,
-                    ..live("x", 20)
-                }],
-                &c
-            ),
-            Some((Action::Push, false))
+            Some((Action::Pull, true))
         );
     }
 

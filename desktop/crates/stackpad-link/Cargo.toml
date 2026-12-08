@@ -1,0 +1,19 @@
+[package]
+name = "stackpad-link"
+description = "Stackpad device link: pairing, certificates, secure connection and the sync session."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+stackpad-core = { path = "../stackpad-core" }
+stackpad-store = { path = "../stackpad-store" }
+stackpad-sync = { path = "../stackpad-sync" }
+serde.workspace = true
+serde_json.workspace = true
+base64 = "0.22"
+getrandom = "0.2"
+rcgen = "0.13"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.10"
