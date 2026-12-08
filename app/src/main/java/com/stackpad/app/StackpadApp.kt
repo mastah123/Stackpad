@@ -17,6 +17,7 @@ import com.stackpad.app.data.db.MIGRATION_1_2
 import com.stackpad.app.data.db.MIGRATION_2_3
 import com.stackpad.app.data.db.MIGRATION_3_4
 import com.stackpad.app.data.db.MIGRATION_4_5
+import com.stackpad.app.data.db.MIGRATION_5_6
 import com.stackpad.app.data.db.StackpadDatabase
 import com.stackpad.app.data.importing.DocxImporter
 import com.stackpad.app.data.importing.EvernoteImporter
@@ -31,6 +32,7 @@ import com.stackpad.app.data.media.MediaStorage
 import com.stackpad.app.data.media.ThumbnailStore
 import com.stackpad.app.data.prefs.ListPreferences
 import com.stackpad.app.data.prefs.SharePreferences
+import com.stackpad.app.data.prefs.SyncIdentity
 import com.stackpad.app.data.prefs.SecurityPreferences
 import com.stackpad.app.data.prefs.ThemePreferences
 import com.stackpad.app.notifications.AlarmReminderScheduler
@@ -50,7 +52,7 @@ class AppContainer(context: Context) {
 
     private val database: StackpadDatabase =
         Room.databaseBuilder(appContext, StackpadDatabase::class.java, "stackpad.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
 
     val mediaStorage = MediaStorage(appContext)
@@ -61,6 +63,7 @@ class AppContainer(context: Context) {
         database.noteDao(),
         database.folderDao(),
         database.versionDao(),
+        database.tombstoneDao(),
         mediaStorage,
         AlarmReminderScheduler(appContext),
         appScope,
@@ -68,6 +71,8 @@ class AppContainer(context: Context) {
     val themePreferences = ThemePreferences(appContext)
     val listPreferences = ListPreferences(appContext)
     val sharePreferences = SharePreferences(appContext)
+    val syncIdentity = SyncIdentity(appContext)
+    val pairedDeviceDao = database.pairedDeviceDao()
     val securityPreferences = SecurityPreferences(appContext)
     val audioPlayer = AudioPlayer()
 

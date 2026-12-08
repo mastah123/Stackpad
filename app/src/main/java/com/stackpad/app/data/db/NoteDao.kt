@@ -60,29 +60,29 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun delete(id: String)
 
-    @Query("UPDATE notes SET pinned = :pinned WHERE id = :id")
-    suspend fun setPinned(id: String, pinned: Boolean)
+    @Query("UPDATE notes SET pinned = :pinned, updatedAt = :now WHERE id = :id")
+    suspend fun setPinned(id: String, pinned: Boolean, now: Long)
 
-    @Query("UPDATE notes SET pinned = :pinned WHERE id IN (:ids)")
-    suspend fun setPinnedIn(ids: List<String>, pinned: Boolean)
+    @Query("UPDATE notes SET pinned = :pinned, updatedAt = :now WHERE id IN (:ids)")
+    suspend fun setPinnedIn(ids: List<String>, pinned: Boolean, now: Long)
 
-    @Query("UPDATE notes SET folderId = :folderId WHERE id IN (:ids)")
-    suspend fun setFolderIn(ids: List<String>, folderId: String?)
+    @Query("UPDATE notes SET folderId = :folderId, updatedAt = :now WHERE id IN (:ids)")
+    suspend fun setFolderIn(ids: List<String>, folderId: String?, now: Long)
 
-    @Query("UPDATE notes SET color = :color WHERE id = :id")
-    suspend fun setColor(id: String, color: Int)
+    @Query("UPDATE notes SET color = :color, updatedAt = :now WHERE id = :id")
+    suspend fun setColor(id: String, color: Int, now: Long)
 
-    @Query("UPDATE notes SET archived = :archived WHERE id = :id")
-    suspend fun setArchived(id: String, archived: Boolean)
+    @Query("UPDATE notes SET archived = :archived, updatedAt = :now WHERE id = :id")
+    suspend fun setArchived(id: String, archived: Boolean, now: Long)
 
-    @Query("UPDATE notes SET tags = :tags WHERE id = :id")
-    suspend fun setTags(id: String, tags: String)
+    @Query("UPDATE notes SET tags = :tags, updatedAt = :now WHERE id = :id")
+    suspend fun setTags(id: String, tags: String, now: Long)
 
-    @Query("UPDATE notes SET trashedAt = :trashedAt WHERE id = :id")
-    suspend fun setTrashedAt(id: String, trashedAt: Long?)
+    @Query("UPDATE notes SET trashedAt = :trashedAt, updatedAt = :now WHERE id = :id")
+    suspend fun setTrashedAt(id: String, trashedAt: Long?, now: Long)
 
-    @Query("UPDATE notes SET folderId = NULL WHERE folderId = :folderId")
-    suspend fun clearFolder(folderId: String)
+    @Query("UPDATE notes SET folderId = NULL, updatedAt = :now WHERE folderId = :folderId")
+    suspend fun clearFolder(folderId: String, now: Long)
 }
 
 /** Escapes the LIKE wildcards so user input is matched literally. */

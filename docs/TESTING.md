@@ -115,6 +115,13 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Trashed notes do not appear in the list, search or tag counts.
 - [ ] A note trashed more than 30 days ago is erased the next time the app starts (set the phone date forward more than 30 days to try this).
 
+### Sync groundwork (database 6)
+- [ ] Update over a build that has notes and folders: the app opens, every note and folder is still there, nothing is missing or reset.
+- [ ] Pin, color, tag, archive, trash, restore and file a note: each moves it to the top of its list (it counts as an edit now).
+- [ ] Rename a folder, then delete it: its notes stay and show no folder.
+- [ ] Empty the trash and delete a folder: no error and the app keeps working (deletions are remembered for later sync).
+- [ ] Back up and restore: folders and notes come back unchanged.
+
 ### Side menu
 - [ ] The top-left of the note list is a menu button. Tapping it, or swiping from the left edge, opens a thin side bar with the Stackpad logo (the same picture as the app icon), All, Pinned, Folders, Tags, Trash and Settings. Tapping outside it closes it.
 - [ ] All shows every note with the title "All notes" and no folder or tag bars.

@@ -15,7 +15,7 @@ data class BackupFile(
 )
 
 @Serializable
-data class BackupFolder(val id: String, val name: String, val createdAt: Long = 0L)
+data class BackupFolder(val id: String, val name: String, val createdAt: Long = 0L, val updatedAt: Long = 0L)
 
 @Serializable
 data class BackupNote(

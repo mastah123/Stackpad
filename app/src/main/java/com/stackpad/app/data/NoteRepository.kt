@@ -10,6 +10,10 @@ import com.stackpad.app.data.db.NoteDao
 import com.stackpad.app.data.db.NoteEntity
 import com.stackpad.app.data.db.NoteVersionDao
 import com.stackpad.app.data.db.NoteVersionEntity
+import com.stackpad.app.data.db.TombstoneDao
+import com.stackpad.app.data.db.TombstoneEntity
+import com.stackpad.app.domain.sync.TombstoneKind
+import com.stackpad.app.domain.sync.TombstonePolicy
 import com.stackpad.app.data.model.Block
 import com.stackpad.app.data.model.NoteVersion
 import com.stackpad.app.data.model.isBlank
@@ -48,6 +52,7 @@ class NoteRepository(
     private val dao: NoteDao,
     private val folderDao: FolderDao,
     private val versionDao: NoteVersionDao,
+    private val tombstoneDao: TombstoneDao,
     private val media: MediaStorage,
     private val reminders: ReminderScheduler,
     private val scope: CoroutineScope,
@@ -120,6 +125,7 @@ class NoteRepository(
             val previous = previousEntity?.toNote()
             if (previousEntity != null) captureVersion(previousEntity, note.title, note.blocks, force = false)
             dao.upsert(note.toEntity(updatedAt = System.currentTimeMillis()))
+            tombstoneDao.clear(TombstoneKind.NOTE.wire, note.id)
             val changes = ReminderPlanner.reconcile(previous, note, System.currentTimeMillis(), ZoneId.systemDefault())
             changes.cancel.forEach(reminders::cancel)
             changes.schedule.forEach(reminders::schedule)
@@ -172,7 +178,7 @@ class NoteRepository(
     }
 
     suspend fun setColor(id: String, color: Int) {
-        writeLock.withLock { dao.setColor(id, color) }
+        writeLock.withLock { dao.setColor(id, color, System.currentTimeMillis()) }
     }
 
     /** Removes [tag] from one note. */
@@ -181,12 +187,12 @@ class NoteRepository(
             val entity = dao.get(id) ?: return@withLock
             val current = Tags.parse(entity.tags)
             val updated = current.filterNot { it == tag }
-            if (updated != current) dao.setTags(id, Tags.serialize(updated))
+            if (updated != current) dao.setTags(id, Tags.serialize(updated), System.currentTimeMillis())
         }
     }
 
     suspend fun setArchived(id: String, archived: Boolean) {
-        writeLock.withLock { dao.setArchived(id, archived) }
+        writeLock.withLock { dao.setArchived(id, archived, System.currentTimeMillis()) }
     }
 
     /** Saves a copy of the note (new id, titled "... (copy)", not pinned or archived). Returns its id, or null if the note is gone. */
@@ -202,22 +208,23 @@ class NoteRepository(
             createdAt = now,
         )
         dao.upsert(copy.toEntity(updatedAt = now))
+        tombstoneDao.clear(TombstoneKind.NOTE.wire, copy.id)
         scheduleReminders(copy)
         copy.id
     }
 
     suspend fun setPinned(id: String, pinned: Boolean) {
-        writeLock.withLock { dao.setPinned(id, pinned) }
+        writeLock.withLock { dao.setPinned(id, pinned, System.currentTimeMillis()) }
     }
 
     /** Pins or unpins several notes at once. */
     suspend fun setPinned(ids: Collection<String>, pinned: Boolean) {
-        writeLock.withLock { ids.chunked(SQL_CHUNK).forEach { dao.setPinnedIn(it, pinned) } }
+        writeLock.withLock { val now = System.currentTimeMillis(); ids.chunked(SQL_CHUNK).forEach { dao.setPinnedIn(it, pinned, now) } }
     }
 
-    /** Files several notes in [folderId] (null = no folder). Their edit time is not changed. */
+    /** Files several notes in [folderId] (null = no folder). This counts as an edit (so sync sees it). */
     suspend fun setFolder(ids: Collection<String>, folderId: String?) {
-        writeLock.withLock { ids.chunked(SQL_CHUNK).forEach { dao.setFolderIn(it, folderId) } }
+        writeLock.withLock { val now = System.currentTimeMillis(); ids.chunked(SQL_CHUNK).forEach { dao.setFolderIn(it, folderId, now) } }
     }
 
     /** Adds a tag to several notes (ignored where it is invalid, a duplicate, or the note has too many). */
@@ -227,7 +234,7 @@ class NoteRepository(
                 val entity = dao.get(id) ?: return@forEach
                 val current = Tags.parse(entity.tags)
                 val updated = Tags.add(current, rawTag)
-                if (updated != current) dao.setTags(id, Tags.serialize(updated))
+                if (updated != current) dao.setTags(id, Tags.serialize(updated), System.currentTimeMillis())
             }
         }
     }
@@ -251,20 +258,21 @@ class NoteRepository(
         writeLock.withLock {
             val now = System.currentTimeMillis()
             dao.upsert(note.copy(trashedAt = now).toEntity(updatedAt = now))
+            tombstoneDao.clear(TombstoneKind.NOTE.wire, note.id)
             ReminderPlanner.dueKeys(note).forEach(reminders::cancel)
         }
     }
 
     suspend fun moveToTrash(id: String) {
         writeLock.withLock {
-            dao.setTrashedAt(id, System.currentTimeMillis())
+            System.currentTimeMillis().let { dao.setTrashedAt(id, it, it) }
             dao.get(id)?.toNote()?.let { ReminderPlanner.dueKeys(it).forEach(reminders::cancel) }
         }
     }
 
     suspend fun restore(id: String) {
         writeLock.withLock {
-            dao.setTrashedAt(id, null)
+            dao.setTrashedAt(id, null, System.currentTimeMillis())
             dao.get(id)?.toNote()?.let(::scheduleReminders)
         }
     }
@@ -289,11 +297,15 @@ class NoteRepository(
 
     /** Erases notes that have been in the trash longer than the retention period. */
     suspend fun purgeExpiredTrash(now: Long = System.currentTimeMillis()) {
-        writeLock.withLock { deleteNotes(dao.trashedAtOrBefore(TrashPolicy.cutoff(now))) }
+        writeLock.withLock {
+            deleteNotes(dao.trashedAtOrBefore(TrashPolicy.cutoff(now)))
+            tombstoneDao.deleteOlderThan(TombstonePolicy.cutoff(now))
+        }
     }
 
     private suspend fun deleteNotes(notes: List<NoteEntity>) {
         val candidates = HashSet<String>()
+        val deletedAt = System.currentTimeMillis()
         notes.forEach { entity ->
             val note = entity.toNote()
             ReminderPlanner.dueKeys(note).forEach(reminders::cancel)
@@ -303,6 +315,7 @@ class NoteRepository(
                 .flatMap { it.mediaFileNames() }
             versionDao.deleteForNote(entity.id)
             dao.delete(entity.id)
+            tombstoneDao.upsert(TombstoneEntity(TombstoneKind.NOTE.wire, entity.id, deletedAt))
         }
         // A duplicated note shares its pictures and recordings with the original, so only files nothing else uses are removed.
         val stillUsed = (dao.allBlocksJson() + versionDao.allBlocksJson())
@@ -330,22 +343,26 @@ class NoteRepository(
     /** Creates a folder. Returns null when [name] has no usable characters. */
     suspend fun createFolder(name: String): Folder? {
         val clean = FolderNames.normalize(name) ?: return null
-        val folder = FolderEntity(BlockFactory.newId(), clean, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val folder = FolderEntity(BlockFactory.newId(), clean, now, now)
         folderDao.upsert(folder)
+        tombstoneDao.clear(TombstoneKind.FOLDER.wire, folder.id)
         return folder.toFolder()
     }
 
     suspend fun renameFolder(id: String, name: String) {
         val clean = FolderNames.normalize(name) ?: return
         val existing = folderDao.get(id) ?: return
-        folderDao.upsert(existing.copy(name = clean))
+        folderDao.upsert(existing.copy(name = clean, updatedAt = System.currentTimeMillis()))
     }
 
     /** Deletes the folder; its notes stay, and become unfiled. */
     suspend fun deleteFolder(id: String) {
         writeLock.withLock {
-            dao.clearFolder(id)
+            val now = System.currentTimeMillis()
+            dao.clearFolder(id, now)
             folderDao.delete(id)
+            tombstoneDao.upsert(TombstoneEntity(TombstoneKind.FOLDER.wire, id, now))
         }
     }
 
@@ -366,6 +383,7 @@ class NoteRepository(
         for (note in notes) {
             if (dao.get(note.id) != null) continue
             dao.upsert(note.toEntity(updatedAt = note.updatedAt))
+            tombstoneDao.clear(TombstoneKind.NOTE.wire, note.id)
             added++
         }
         added
@@ -381,7 +399,7 @@ class NoteRepository(
             formatVersion = BackupRules.FORMAT_VERSION,
             appVersion = appVersion,
             createdAt = System.currentTimeMillis(),
-            folders = folderDao.getAll().map { BackupFolder(it.id, it.name, it.createdAt) },
+            folders = folderDao.getAll().map { BackupFolder(it.id, it.name, it.createdAt, it.updatedAt) },
             notes = (dao.allActive() + dao.allTrashed()).map { it.toBackupNote() },
         )
     }
@@ -397,7 +415,8 @@ class NoteRepository(
             backup.folders.forEach { folder ->
                 val name = FolderNames.normalize(folder.name)
                 if (name != null && knownFolders.add(folder.id)) {
-                    folderDao.upsert(FolderEntity(folder.id, name, folder.createdAt))
+                    folderDao.upsert(FolderEntity(folder.id, name, folder.createdAt, maxOf(folder.updatedAt, folder.createdAt)))
+                    tombstoneDao.clear(TombstoneKind.FOLDER.wire, folder.id)
                 }
             }
 
@@ -413,6 +432,7 @@ class NoteRepository(
                 val note = incoming.toNote(folderKnown = incoming.folderId in knownFolders)
                 note.blocks.flatMap { it.mediaFileNames() }.distinct().forEach(installMedia)
                 dao.upsert(note.toEntity(updatedAt = incoming.updatedAt))
+                tombstoneDao.clear(TombstoneKind.NOTE.wire, note.id)
                 if (decision == MergeDecision.ADD) added++ else updated++
             }
 
