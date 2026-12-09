@@ -1,0 +1,228 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+
+export struct NoteRow {
+    id: string,
+    title: string,
+    preview: string,
+    date: string,
+    pinned: bool,
+}
+
+export struct Line {
+    kind: int,
+    text: string,
+    indent: int,
+}
+
+export struct PairedRow {
+    id: string,
+    name: string,
+    last: string,
+}
+
+component Tab inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    height: 32px;
+    border-radius: 16px;
+    background: active ? #c8553d : transparent;
+    Text {
+        text: label;
+        color: active ? white : #4a4038;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Stackpad";
+    preferred-width: 1040px;
+    preferred-height: 660px;
+    min-width: 720px;
+    min-height: 480px;
+    background: #f4f0eb;
+    default-font-size: 14px;
+
+    in property <[NoteRow]> notes;
+    in property <[Line]> lines;
+    in property <[PairedRow]> paired;
+    in property <string> note-title;
+    in property <string> note-meta;
+    in property <bool> has-note;
+    in property <string> selected-id;
+    in property <string> status;
+    in property <bool> sync-open;
+    in property <bool> pairing-active;
+    in property <image> qr;
+    in property <string> pairing-hint;
+    in-out property <int> view;
+    in-out property <string> query;
+
+    callback search(string);
+    callback switch-view(int);
+    callback select-note(string);
+    callback toggle-sync();
+    callback show-pairing();
+    callback stop-pairing();
+    callback forget(string);
+
+    HorizontalLayout {
+        // Left: search and the list of notes.
+        Rectangle {
+            width: 320px;
+            background: #fbf9f6;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Tab { label: "Notes"; active: root.view == 0; clicked => { root.switch-view(0); } }
+                    Tab { label: "Archive"; active: root.view == 1; clicked => { root.switch-view(1); } }
+                    Tab { label: "Trash"; active: root.view == 2; clicked => { root.switch-view(2); } }
+                }
+                LineEdit {
+                    placeholder-text: "Search notes";
+                    text <=> root.query;
+                    edited(text) => { root.search(text); }
+                }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        if root.notes.length == 0 : Text {
+                            text: "No notes here.";
+                            color: #8a7f75;
+                        }
+                        for row in root.notes : Rectangle {
+                            height: 64px;
+                            border-radius: 8px;
+                            background: row.id == root.selected-id ? #ecdcd3 : transparent;
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 2px;
+                                Text {
+                                    text: (row.pinned ? "📌 " : "") + (row.title == "" ? "Untitled" : row.title);
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: row.preview;
+                                    color: #6f655c;
+                                    font-size: 12px;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: row.date;
+                                    color: #9a8f85;
+                                    font-size: 11px;
+                                }
+                            }
+                            TouchArea {
+                                clicked => { root.select-note(row.id); }
+                            }
+                        }
+                    }
+                }
+                Button {
+                    text: root.sync-open ? "Close sync" : "Sync with phone";
+                    clicked => { root.toggle-sync(); }
+                }
+                Text {
+                    text: root.status;
+                    color: #6f655c;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        // Right: the open note, or the sync panel.
+        Rectangle {
+            if root.sync-open : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+                    alignment: start;
+                    Text { text: "Sync with your phone"; font-size: 22px; font-weight: 700; }
+                    Text {
+                        text: "Open Stackpad on your phone on the same Wi-Fi, go to Settings > Sync between PC and mobile and scan the code below. Keep this window open while syncing.";
+                        wrap: word-wrap;
+                        color: #4a4038;
+                    }
+                    if root.pairing-active : Image {
+                        source: root.qr;
+                        width: 260px;
+                        height: 260px;
+                        image-fit: contain;
+                    }
+                    Text { text: root.pairing-hint; color: #6f655c; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Button { text: root.pairing-active ? "New code" : "Show pairing code"; clicked => { root.show-pairing(); } }
+                        if root.pairing-active : Button { text: "Hide code"; clicked => { root.stop-pairing(); } }
+                    }
+                    Text { text: "Paired phones"; font-size: 16px; font-weight: 600; }
+                    if root.paired.length == 0 : Text { text: "No phone is paired yet."; color: #8a7f75; }
+                    for phone in root.paired : HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: phone.name; font-weight: 600; }
+                            Text { text: phone.last; color: #6f655c; font-size: 12px; }
+                        }
+                        Button { text: "Forget"; clicked => { root.forget(phone.id); } }
+                    }
+                }
+            }
+            if !root.sync-open && !root.has-note : Text {
+                text: "Select a note to read it.";
+                color: #8a7f75;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if !root.sync-open && root.has-note : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: root.note-title == "" ? "Untitled" : root.note-title;
+                        font-size: 26px;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+                    Text { text: root.note-meta; color: #8a7f75; font-size: 12px; wrap: word-wrap; }
+                    for line in root.lines : Rectangle {
+                        if line.kind == 6 : Rectangle {
+                            height: 1px;
+                            background: #cfc6bd;
+                        }
+                        if line.kind != 6 : HorizontalLayout {
+                            padding-left: line.indent * 22px;
+                            if line.kind == 5 : Rectangle {
+                                width: 3px;
+                                background: #c8553d;
+                            }
+                            Text {
+                                text: line.text;
+                                wrap: word-wrap;
+                                horizontal-stretch: 1;
+                                color: line.kind == 7 ? #8a7f75 : #2a241f;
+                                font-size: line.kind == 1 ? 24px : line.kind == 2 ? 20px : line.kind == 3 ? 17px : 14px;
+                                font-weight: line.kind >= 1 && line.kind <= 3 ? 700 : 400;
+                                font-italic: line.kind == 5;
+                                font-family: line.kind == 4 ? "monospace" : "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

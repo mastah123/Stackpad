@@ -133,6 +133,15 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] "Forget" asks for confirmation; afterwards the computer is gone from the list and notes are unchanged.
 - [ ] A phone clock more than 5 minutes off the PC's stops the sync with a clear message.
 
+### Desktop app window (needs a build from the Desktop workflow)
+- [ ] The window opens with Notes, Archive and Trash tabs; each shows the right notes (or "No notes here.").
+- [ ] Typing in Search filters the list; clearing it brings the list back; switching tabs clears the search.
+- [ ] Clicking a note shows its title, edit date and content: headings, bullet/numbered lists, checklists with ☐/☑, code, quotes, dividers.
+- [ ] Pictures and recordings show as [Picture] and [Recording m:ss]; a locked note shows only the notice.
+- [ ] "Sync with phone" opens the panel; "Show pairing code" shows a QR code that the phone scans; it hides after 2 minutes or with "Hide code".
+- [ ] After pairing, the phone is listed with its last sync; "Forget" removes it.
+- [ ] After a sync the status line reports the counts and the lists refresh.
+
 ### Side menu
 - [ ] The top-left of the note list is a menu button. Tapping it, or swiping from the left edge, opens a thin side bar with the Stackpad logo (the same picture as the app icon), All, Pinned, Folders, Tags, Trash and Settings. Tapping outside it closes it.
 - [ ] All shows every note with the title "All notes" and no folder or tag bars.

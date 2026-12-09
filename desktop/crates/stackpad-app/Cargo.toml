@@ -1,0 +1,21 @@
+[package]
+name = "stackpad-app"
+description = "Stackpad for desktop: the app window."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "stackpad"
+path = "src/main.rs"
+
+[dependencies]
+stackpad-core = { path = "../stackpad-core" }
+stackpad-store = { path = "../stackpad-store" }
+stackpad-link = { path = "../stackpad-link" }
+slint = { version = "1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+
+[build-dependencies]
+slint-build = "1"

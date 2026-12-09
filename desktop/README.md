@@ -12,6 +12,7 @@ Rust code for the Stackpad desktop app and Wi-Fi sync. Work in progress, built i
 | 3c-1 | `stackpad-link`: certificates, pairing code, TLS with pinned fingerprints, the sync session, tested over loopback TLS | Written, to be verified by CI |
 | 3c-2 | Phone side: QR scan, certificate, client, Settings screen (Android) | Written, to be verified by CI |
 | 3c-3 | PC listener, pairing QR picture, address detection | Written, to be verified by CI |
+| 4a | `stackpad-app`: the Slint window: notes list, tabs, search, reading view, sync panel with pairing QR and paired phones (no editing yet) | Written, to be verified by CI |
 | 3c-4 | Network discovery (mDNS) on both sides | Not started |
 | 4 | Slint app shell: list, folders, tags, search, trash, QR screen | Not started |
 | 5+ | Editor and block types, import and export, packaging | Not started |
