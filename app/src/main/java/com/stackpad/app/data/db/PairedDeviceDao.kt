@@ -19,6 +19,9 @@ interface PairedDeviceDao {
     @Query("UPDATE paired_devices SET lastSyncAt = :at WHERE deviceId = :deviceId")
     suspend fun setLastSync(deviceId: String, at: Long)
 
+    @Query("UPDATE paired_devices SET addresses = :addresses, port = :port WHERE deviceId = :deviceId")
+    suspend fun setAddress(deviceId: String, addresses: String, port: Int)
+
     @Query("DELETE FROM paired_devices WHERE deviceId = :deviceId")
     suspend fun delete(deviceId: String)
 }

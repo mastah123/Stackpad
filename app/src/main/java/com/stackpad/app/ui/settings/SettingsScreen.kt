@@ -58,6 +58,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     appLock: AppLockController,
     onBack: () -> Unit,
+    onOpenSync: () -> Unit,
 ) {
     val context = LocalContext.current
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -185,6 +186,16 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_working), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            SectionHeader(R.string.settings_section_sync)
+            ActionRow(
+                icon = AppIcons.Refresh,
+                title = R.string.settings_sync_title,
+                subtitle = R.string.settings_sync_subtitle,
+                enabled = !busy,
+                onClick = onOpenSync,
+            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SectionHeader(R.string.settings_section_security)

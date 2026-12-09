@@ -14,6 +14,7 @@ serde.workspace = true
 serde_json.workspace = true
 base64 = "0.22"
 getrandom = "0.2"
+qrcode = { version = "0.14", default-features = false }
 rcgen = "0.13"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 sha2 = "0.10"

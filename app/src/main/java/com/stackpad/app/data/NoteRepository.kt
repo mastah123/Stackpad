@@ -12,6 +12,7 @@ import com.stackpad.app.data.db.NoteVersionDao
 import com.stackpad.app.data.db.NoteVersionEntity
 import com.stackpad.app.data.db.TombstoneDao
 import com.stackpad.app.data.db.TombstoneEntity
+import com.stackpad.app.domain.sync.SyncEntry
 import com.stackpad.app.domain.sync.TombstoneKind
 import com.stackpad.app.domain.sync.TombstonePolicy
 import com.stackpad.app.data.model.Block
@@ -303,9 +304,8 @@ class NoteRepository(
         }
     }
 
-    private suspend fun deleteNotes(notes: List<NoteEntity>) {
+    private suspend fun deleteNotes(notes: List<NoteEntity>, deletedAt: Long = System.currentTimeMillis()) {
         val candidates = HashSet<String>()
-        val deletedAt = System.currentTimeMillis()
         notes.forEach { entity ->
             val note = entity.toNote()
             ReminderPlanner.dueKeys(note).forEach(reminders::cancel)
@@ -387,6 +387,73 @@ class NoteRepository(
             added++
         }
         added
+    }
+
+    // endregion
+
+    // region Sync
+
+    /** Every note, folder and remembered deletion, without content (what a sync compares). */
+    suspend fun syncEntries(): List<SyncEntry> = writeLock.withLock {
+        dao.idsAndTimes().map { SyncEntry(TombstoneKind.NOTE, it.id, it.updatedAt, false) } +
+            folderDao.idsAndTimes().map { SyncEntry(TombstoneKind.FOLDER, it.id, it.updatedAt, false) } +
+            tombstoneDao.getAll().mapNotNull { t ->
+                TombstoneKind.entries.firstOrNull { it.wire == t.kind }?.let { SyncEntry(it, t.id, t.deletedAt, true) }
+            }
+    }
+
+    suspend fun notesForSync(ids: List<String>): List<BackupNote> =
+        writeLock.withLock { ids.mapNotNull { dao.get(it)?.toBackupNote() } }
+
+    suspend fun foldersForSync(ids: List<String>): List<BackupFolder> = writeLock.withLock {
+        ids.mapNotNull { folderDao.get(it) }.map { BackupFolder(it.id, it.name, it.createdAt, it.updatedAt) }
+    }
+
+    /**
+     * Stores a note received from the desktop exactly as sent (its edit time is kept). With
+     * [keepLocalVersion] the note it replaces is first kept in the history. A folder this phone
+     * does not have is dropped from the note.
+     */
+    suspend fun applyPulledNote(incoming: BackupNote, keepLocalVersion: Boolean) {
+        writeLock.withLock {
+            val previousEntity = dao.get(incoming.id)
+            val previous = previousEntity?.toNote()
+            if (previousEntity != null && keepLocalVersion) {
+                captureVersion(previousEntity, incoming.title, incoming.blocks, force = true)
+            }
+            val folderKnown = incoming.folderId != null && folderDao.get(incoming.folderId) != null
+            val note = incoming.toNote(folderKnown = folderKnown)
+            dao.upsert(note.toEntity(updatedAt = incoming.updatedAt))
+            tombstoneDao.clear(TombstoneKind.NOTE.wire, note.id)
+            val changes = ReminderPlanner.reconcile(previous, note, System.currentTimeMillis(), ZoneId.systemDefault())
+            changes.cancel.forEach(reminders::cancel)
+            changes.schedule.forEach(reminders::schedule)
+        }
+    }
+
+    suspend fun applyPulledFolder(incoming: BackupFolder) {
+        writeLock.withLock {
+            val name = FolderNames.normalize(incoming.name) ?: return@withLock
+            folderDao.upsert(FolderEntity(incoming.id, name, incoming.createdAt, maxOf(incoming.updatedAt, incoming.createdAt)))
+            tombstoneDao.clear(TombstoneKind.FOLDER.wire, incoming.id)
+        }
+    }
+
+    /** Deletes something because the desktop deleted it at [deletedAt], and remembers that time. */
+    suspend fun applyDeletion(kind: TombstoneKind, id: String, deletedAt: Long) {
+        writeLock.withLock {
+            when (kind) {
+                TombstoneKind.NOTE -> {
+                    deleteNotes(listOfNotNull(dao.get(id)), deletedAt)
+                    tombstoneDao.upsert(TombstoneEntity(kind.wire, id, deletedAt))
+                }
+                TombstoneKind.FOLDER -> {
+                    dao.clearFolderQuietly(id)
+                    folderDao.delete(id)
+                    tombstoneDao.upsert(TombstoneEntity(kind.wire, id, deletedAt))
+                }
+            }
+        }
     }
 
     // endregion

@@ -1,5 +1,6 @@
 package com.stackpad.app.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,4 +14,7 @@ data class PairedDeviceEntity(
     val pairedAt: Long,
     /** When the last sync with it finished, or null if none has. */
     val lastSyncAt: Long? = null,
+    /** Where the desktop was last reached: addresses separated by newlines, and the port. */
+    @ColumnInfo(defaultValue = "''") val addresses: String = "",
+    @ColumnInfo(defaultValue = "0") val port: Int = 0,
 )

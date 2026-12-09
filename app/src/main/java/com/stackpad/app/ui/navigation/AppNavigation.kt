@@ -9,6 +9,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.stackpad.app.ui.settings.SyncScreen
+import com.stackpad.app.ui.settings.SyncViewModel
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.stackpad.app.AppContainer
@@ -32,6 +34,7 @@ private const val ROUTE_TRASH = "trash"
 private const val ROUTE_ARCHIVE = "archive"
 private const val ROUTE_REMINDERS = "reminders"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_SYNC = "sync"
 private const val ARG_NOTE_ID = "noteId"
 private const val ARG_FOLDER_ID = "folderId"
 private const val ROUTE_EDITOR = "editor/{$ARG_NOTE_ID}?$ARG_FOLDER_ID={$ARG_FOLDER_ID}"
@@ -82,7 +85,16 @@ fun AppNavigation(
         }
         composable(ROUTE_SETTINGS) {
             val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
-            SettingsScreen(viewModel = viewModel, appLock = appLock, onBack = { navController.popBackStack() })
+            SettingsScreen(
+                viewModel = viewModel,
+                appLock = appLock,
+                onBack = { navController.popBackStack() },
+                onOpenSync = { navController.navigate(ROUTE_SYNC) },
+            )
+        }
+        composable(ROUTE_SYNC) {
+            val viewModel: SyncViewModel = viewModel(factory = SyncViewModel.factory(container))
+            SyncScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
         }
         composable(ROUTE_REMINDERS) {
             val viewModel: RemindersViewModel = viewModel(factory = RemindersViewModel.factory(container))

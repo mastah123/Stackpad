@@ -122,6 +122,17 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Empty the trash and delete a folder: no error and the app keeps working (deletions are remembered for later sync).
 - [ ] Back up and restore: folders and notes come back unchanged.
 
+### Sync with PC (needs the desktop app with a listening server, a later batch)
+- [ ] Settings > Sync > "Sync between PC and mobile" opens the Sync screen with a short explanation, "Scan pairing QR code" and "No computer is paired yet."
+- [ ] Scanning something that is not a Stackpad pairing code says so and pairs nothing.
+- [ ] Scanning the PC's QR code (both apps open, same Wi-Fi) pairs, syncs and shows a result with counts; the PC appears under Paired computers with the last sync time.
+- [ ] Notes, folders, tags, colors, pictures and recordings made on either side appear on the other after "Sync now".
+- [ ] Editing the same note on both sides keeps the newest and the other copy in Version history.
+- [ ] Deleting a note forever (or a folder) on one side removes it on the other after the next sync.
+- [ ] With the PC app closed or on another network, "Sync now" explains it could not reach the computer and nothing changes.
+- [ ] "Forget" asks for confirmation; afterwards the computer is gone from the list and notes are unchanged.
+- [ ] A phone clock more than 5 minutes off the PC's stops the sync with a clear message.
+
 ### Side menu
 - [ ] The top-left of the note list is a menu button. Tapping it, or swiping from the left edge, opens a thin side bar with the Stackpad logo (the same picture as the app icon), All, Pinned, Folders, Tags, Trash and Settings. Tapping outside it closes it.
 - [ ] All shows every note with the title "All notes" and no folder or tag bars.

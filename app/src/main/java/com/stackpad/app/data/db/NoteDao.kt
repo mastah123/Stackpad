@@ -81,9 +81,20 @@ interface NoteDao {
     @Query("UPDATE notes SET trashedAt = :trashedAt, updatedAt = :now WHERE id = :id")
     suspend fun setTrashedAt(id: String, trashedAt: Long?, now: Long)
 
+    /** Id and edit time of every note, trashed and archived ones included (for sync). */
+    @Query("SELECT id, updatedAt FROM notes")
+    suspend fun idsAndTimes(): List<IdAndTime>
+
+    /** Removes a folder from its notes without counting as an edit (the desktop already did it). */
+    @Query("UPDATE notes SET folderId = NULL WHERE folderId = :folderId")
+    suspend fun clearFolderQuietly(folderId: String)
+
     @Query("UPDATE notes SET folderId = NULL, updatedAt = :now WHERE folderId = :folderId")
     suspend fun clearFolder(folderId: String, now: Long)
 }
+
+/** A row of [NoteDao.idsAndTimes] or [FolderDao.idsAndTimes]. */
+data class IdAndTime(val id: String, val updatedAt: Long)
 
 /** Escapes the LIKE wildcards so user input is matched literally. */
 fun escapeLike(raw: String): String =

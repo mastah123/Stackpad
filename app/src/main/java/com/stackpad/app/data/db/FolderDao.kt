@@ -17,6 +17,9 @@ interface FolderDao {
     @Query("SELECT * FROM folders WHERE id = :id")
     suspend fun get(id: String): FolderEntity?
 
+    @Query("SELECT id, updatedAt FROM folders")
+    suspend fun idsAndTimes(): List<IdAndTime>
+
     @Upsert
     suspend fun upsert(folder: FolderEntity)
 

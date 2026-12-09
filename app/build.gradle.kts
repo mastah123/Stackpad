@@ -61,6 +61,7 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
 
     testOptions {
@@ -105,6 +106,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.pdfbox.android)
+    implementation(libs.bouncycastle.pkix)
+    implementation(libs.play.code.scanner)
 
     testImplementation(libs.junit)
 }

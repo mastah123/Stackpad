@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
         TombstoneEntity::class,
         PairedDeviceEntity::class,
     ],
-    version = 6, exportSchema = true)
+    version = 7, exportSchema = true)
 abstract class StackpadDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun folderDao(): FolderDao
