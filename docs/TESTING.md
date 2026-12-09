@@ -141,6 +141,14 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] "Sync with phone" opens the panel; "Show pairing code" shows a QR code that the phone scans; it hides after 2 minutes or with "Hide code".
 - [ ] After pairing, the phone is listed with its last sync; "Forget" removes it.
 - [ ] After a sync the status line reports the counts and the lists refresh.
+- [ ] "New note" opens an empty note; typing a title and text saves it by itself (it appears in the list within about a second); a note left empty is never saved.
+- [ ] Add each block type from the bottom row (Text, Bullets, Numbers, Checklist, Quote, Code, Divider); each can be typed in, moved with ▲ ▼ and deleted with ✕; "H" on a text block cycles paragraph and headings.
+- [ ] Checklist: ☐/☑ ticks an item, "+ Add item" adds one, ✕ removes one; removing the last item of a bullet list removes the list.
+- [ ] Editing the text of a note that has bold/italic made on the phone keeps the formatting in place after the next sync to the phone.
+- [ ] Pin, Archive, Move to trash, Restore: the note moves between tabs and syncs to the phone. "Delete forever" needs a second click.
+- [ ] Tags (press Enter) and the folder box change the note; "Add" creates a folder; the folder filter above the search lists only that folder.
+- [ ] Switching notes or closing the window within a second of typing does not lose the text.
+- [ ] Pictures, recordings, links, tables and locked notes show as notices and cannot be edited.
 
 ### Side menu
 - [ ] The top-left of the note list is a menu button. Tapping it, or swiping from the left edge, opens a thin side bar with the Stackpad logo (the same picture as the app icon), All, Pinned, Folders, Tags, Trash and Settings. Tapping outside it closes it.

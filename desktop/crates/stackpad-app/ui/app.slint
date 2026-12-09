@@ -1,4 +1,4 @@
-import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Button, ComboBox, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
 
 export struct NoteRow {
     id: string,
@@ -8,10 +8,15 @@ export struct NoteRow {
     pinned: bool,
 }
 
-export struct Line {
+export struct EditRow {
     kind: int,
+    block: int,
+    item: int,
     text: string,
+    checked: bool,
     indent: int,
+    marker: string,
+    first: bool,
 }
 
 export struct PairedRow {
@@ -39,51 +44,109 @@ component Tab inherits Rectangle {
     }
 }
 
+component Mini inherits Rectangle {
+    in property <string> glyph;
+    callback clicked();
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: area.has-hover ? #e4d8cf : transparent;
+    Text {
+        text: glyph;
+        color: #4a4038;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "Stackpad";
-    preferred-width: 1040px;
-    preferred-height: 660px;
-    min-width: 720px;
-    min-height: 480px;
+    preferred-width: 1120px;
+    preferred-height: 700px;
+    min-width: 820px;
+    min-height: 520px;
     background: #f4f0eb;
     default-font-size: 14px;
 
     in property <[NoteRow]> notes;
-    in property <[Line]> lines;
+    in property <[EditRow]> rows;
     in property <[PairedRow]> paired;
+    in property <[string]> folder-names;
+    in property <[string]> filter-names;
     in property <string> note-title;
+    in property <string> note-tags;
     in property <string> note-meta;
     in property <bool> has-note;
+    in property <bool> editable;
+    in property <bool> pinned;
+    in property <bool> archived;
+    in property <bool> trashed;
     in property <string> selected-id;
     in property <string> status;
     in property <bool> sync-open;
     in property <bool> pairing-active;
     in property <image> qr;
     in property <string> pairing-hint;
+    in-out property <int> note-folder-index;
+    in-out property <int> filter-index;
     in-out property <int> view;
     in-out property <string> query;
+    in-out property <bool> confirm-delete;
+    in-out property <string> new-folder;
 
     callback search(string);
     callback switch-view(int);
+    callback filter-changed();
     callback select-note(string);
+    callback new-note();
+    callback create-folder(string);
     callback toggle-sync();
     callback show-pairing();
     callback stop-pairing();
     callback forget(string);
+    callback title-edited(string);
+    callback tags-edited(string);
+    callback folder-selected();
+    callback row-edited(int, int, string);
+    callback row-toggled(int, int);
+    callback row-add-item(int);
+    callback row-remove-item(int, int);
+    callback block-move(int, int);
+    callback block-delete(int);
+    callback block-level(int);
+    callback add-block(int);
+    callback toggle-pin();
+    callback toggle-archive();
+    callback trash();
+    callback restore();
+    callback delete-forever();
 
     HorizontalLayout {
-        // Left: search and the list of notes.
+        // Left: tabs, filters, search and the list of notes.
         Rectangle {
             width: 320px;
             background: #fbf9f6;
             VerticalLayout {
                 padding: 12px;
-                spacing: 10px;
+                spacing: 8px;
                 HorizontalLayout {
                     spacing: 6px;
                     Tab { label: "Notes"; active: root.view == 0; clicked => { root.switch-view(0); } }
                     Tab { label: "Archive"; active: root.view == 1; clicked => { root.switch-view(1); } }
                     Tab { label: "Trash"; active: root.view == 2; clicked => { root.switch-view(2); } }
+                }
+                Button {
+                    text: "New note";
+                    primary: true;
+                    clicked => { root.new-note(); }
+                }
+                ComboBox {
+                    model: root.filter-names;
+                    current-index <=> root.filter-index;
+                    selected(value) => { root.filter-changed(); }
                 }
                 LineEdit {
                     placeholder-text: "Search notes";
@@ -126,6 +189,18 @@ export component AppWindow inherits Window {
                                 clicked => { root.select-note(row.id); }
                             }
                         }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    LineEdit {
+                        placeholder-text: "New folder";
+                        text <=> root.new-folder;
+                        accepted(text) => { root.create-folder(text); }
+                    }
+                    Button {
+                        text: "Add";
+                        clicked => { root.create-folder(root.new-folder); }
                     }
                 }
                 Button {
@@ -181,46 +256,183 @@ export component AppWindow inherits Window {
                 }
             }
             if !root.sync-open && !root.has-note : Text {
-                text: "Select a note to read it.";
+                text: "Select a note, or start a new one.";
                 color: #8a7f75;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            if !root.sync-open && root.has-note : ScrollView {
-                VerticalLayout {
-                    padding: 24px;
+            if !root.sync-open && root.has-note : VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                LineEdit {
+                    placeholder-text: "Title";
+                    text: root.note-title;
+                    font-size: 22px;
+                    read-only: !root.editable;
+                    edited(text) => { root.title-edited(text); }
+                }
+                Text { text: root.note-meta; color: #8a7f75; font-size: 12px; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    LineEdit {
+                        placeholder-text: "Tags, separated by commas (press Enter)";
+                        text: root.note-tags;
+                        read-only: !root.editable;
+                        accepted(text) => { root.tags-edited(text); }
+                    }
+                    ComboBox {
+                        width: 180px;
+                        model: root.folder-names;
+                        current-index <=> root.note-folder-index;
+                        enabled: !root.trashed;
+                        selected(value) => { root.folder-selected(); }
+                    }
+                }
+                HorizontalLayout {
                     spacing: 8px;
                     alignment: start;
-                    Text {
-                        text: root.note-title == "" ? "Untitled" : root.note-title;
-                        font-size: 26px;
-                        font-weight: 700;
-                        wrap: word-wrap;
-                    }
-                    Text { text: root.note-meta; color: #8a7f75; font-size: 12px; wrap: word-wrap; }
-                    for line in root.lines : Rectangle {
-                        if line.kind == 6 : Rectangle {
-                            height: 1px;
-                            background: #cfc6bd;
-                        }
-                        if line.kind != 6 : HorizontalLayout {
-                            padding-left: line.indent * 22px;
-                            if line.kind == 5 : Rectangle {
-                                width: 3px;
-                                background: #c8553d;
+                    if !root.trashed : Button { text: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
+                    if !root.trashed : Button { text: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
+                    if !root.trashed : Button { text: "Move to trash"; clicked => { root.trash(); } }
+                    if root.trashed : Button { text: "Restore"; clicked => { root.restore(); } }
+                    if root.trashed : Button {
+                        text: root.confirm-delete ? "Click again to delete" : "Delete forever";
+                        clicked => {
+                            if (root.confirm-delete) {
+                                root.confirm-delete = false;
+                                root.delete-forever();
+                            } else {
+                                root.confirm-delete = true;
                             }
-                            Text {
-                                text: line.text;
-                                wrap: word-wrap;
+                        }
+                    }
+                }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for row in root.rows : HorizontalLayout {
+                            spacing: 6px;
+                            Rectangle {
+                                width: 108px;
+                                if row.first && root.editable : HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 2px;
+                                    Mini { glyph: "▲"; clicked => { root.block-move(row.block, -1); } }
+                                    Mini { glyph: "▼"; clicked => { root.block-move(row.block, 1); } }
+                                    Mini { glyph: "✕"; clicked => { root.block-delete(row.block); } }
+                                    if row.kind >= 0 && row.kind <= 3 : Mini { glyph: "H"; clicked => { root.block-level(row.block); } }
+                                }
+                            }
+                            if row.kind == 0 : TextEdit {
                                 horizontal-stretch: 1;
-                                color: line.kind == 7 ? #8a7f75 : #2a241f;
-                                font-size: line.kind == 1 ? 24px : line.kind == 2 ? 20px : line.kind == 3 ? 17px : 14px;
-                                font-weight: line.kind >= 1 && line.kind <= 3 ? 700 : 400;
-                                font-italic: line.kind == 5;
-                                font-family: line.kind == 4 ? "monospace" : "";
+                                height: 90px;
+                                text: row.text;
+                                read-only: !root.editable;
+                                edited(text) => { root.row-edited(row.block, row.item, text); }
+                            }
+                            if row.kind >= 1 && row.kind <= 3 : LineEdit {
+                                horizontal-stretch: 1;
+                                text: row.text;
+                                font-size: row.kind == 1 ? 24px : row.kind == 2 ? 20px : 17px;
+                                read-only: !root.editable;
+                                edited(text) => { root.row-edited(row.block, row.item, text); }
+                            }
+                            if row.kind == 4 : HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 6px;
+                                padding-left: row.indent * 22px;
+                                Text { text: row.marker; width: 28px; vertical-alignment: center; }
+                                LineEdit {
+                                    text: row.text;
+                                    read-only: !root.editable;
+                                    edited(text) => { root.row-edited(row.block, row.item, text); }
+                                }
+                                if root.editable : Mini { glyph: "✕"; clicked => { root.row-remove-item(row.block, row.item); } }
+                            }
+                            if row.kind == 5 : HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 6px;
+                                padding-left: row.indent * 22px;
+                                Mini {
+                                    glyph: row.checked ? "☑" : "☐";
+                                    clicked => { if (root.editable) { root.row-toggled(row.block, row.item); } }
+                                }
+                                LineEdit {
+                                    text: row.text;
+                                    read-only: !root.editable;
+                                    edited(text) => { root.row-edited(row.block, row.item, text); }
+                                }
+                                if root.editable : Mini { glyph: "✕"; clicked => { root.row-remove-item(row.block, row.item); } }
+                            }
+                            if row.kind == 6 : LineEdit {
+                                horizontal-stretch: 1;
+                                placeholder-text: "Checklist title";
+                                text: row.text;
+                                font-weight: 700;
+                                read-only: !root.editable;
+                                edited(text) => { root.row-edited(row.block, row.item, text); }
+                            }
+                            if row.kind == 7 : HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 6px;
+                                Rectangle { width: 3px; background: #c8553d; }
+                                TextEdit {
+                                    height: 70px;
+                                    text: row.text;
+                                    read-only: !root.editable;
+                                    edited(text) => { root.row-edited(row.block, row.item, text); }
+                                }
+                            }
+                            if row.kind == 8 : TextEdit {
+                                horizontal-stretch: 1;
+                                height: 90px;
+                                font-size: 13px;
+                                text: row.text;
+                                read-only: !root.editable;
+                                edited(text) => { root.row-edited(row.block, row.item, text); }
+                            }
+                            if row.kind == 9 : Text {
+                                horizontal-stretch: 1;
+                                text: row.text;
+                                color: #8a7f75;
+                                wrap: word-wrap;
+                            }
+                            if row.kind == 10 : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 24px;
+                                Rectangle { height: 1px; background: #cfc6bd; }
+                            }
+                            if row.kind == 11 : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 32px;
+                                if root.editable : Button {
+                                    x: 0px;
+                                    text: "+ Add item";
+                                    clicked => { root.row-add-item(row.block); }
+                                }
+                            }
+                            if row.kind == 12 : Text {
+                                horizontal-stretch: 1;
+                                text: row.text;
+                                font-size: 13px;
+                                color: #4a4038;
+                                wrap: word-wrap;
                             }
                         }
                     }
+                }
+                if root.editable : HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Text { text: "Add:"; vertical-alignment: center; color: #6f655c; }
+                    Button { text: "Text"; clicked => { root.add-block(0); } }
+                    Button { text: "Bullets"; clicked => { root.add-block(1); } }
+                    Button { text: "Numbers"; clicked => { root.add-block(2); } }
+                    Button { text: "Checklist"; clicked => { root.add-block(3); } }
+                    Button { text: "Quote"; clicked => { root.add-block(4); } }
+                    Button { text: "Code"; clicked => { root.add-block(5); } }
+                    Button { text: "Divider"; clicked => { root.add-block(6); } }
                 }
             }
         }

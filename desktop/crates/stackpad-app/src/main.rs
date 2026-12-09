@@ -1,22 +1,25 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Stackpad for desktop. This version reads notes and syncs with the phone; editing comes later.
+//! Stackpad for desktop: read and edit notes, and sync with the phone.
 
+mod editor;
 mod format;
-mod lines;
 mod paths;
 mod qr_image;
+mod workspace;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::rc::Rc;
 use std::sync::mpsc::channel;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use slint::{ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
-use stackpad_core::NoteSummary;
+use slint::{ModelRc, SharedString, Timer, TimerMode, VecModel};
+use stackpad_core::{Folder, Note, NoteSummary};
+use stackpad_link::random::device_id as new_id;
 use stackpad_link::{DirMedia, Identity, PeerBook, SyncEvent, SyncHost, qr};
 use stackpad_store::Store;
+use workspace::{Flush, Workspace, locked};
 
 slint::include_modules!();
 
@@ -27,12 +30,6 @@ fn now_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
-}
-
-fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn row(summary: &NoteSummary) -> NoteRow {
@@ -49,51 +46,163 @@ fn row(summary: &NoteSummary) -> NoteRow {
     }
 }
 
-/// Fills the list of notes from the current tab and search text.
-fn refresh_notes(ui: &AppWindow, store: &Mutex<Store>) {
-    let query = ui.get_query();
-    let store = locked(store);
-    let found = if query.trim().is_empty() {
-        match ui.get_view() {
-            1 => store.archived_notes(),
-            2 => store.trashed_notes(),
-            _ => store.active_notes(),
-        }
-    } else {
-        store.search(query.trim())
-    };
-    let rows: Vec<NoteRow> = found.unwrap_or_default().iter().map(row).collect();
-    ui.set_notes(ModelRc::new(VecModel::from(rows)));
+/// Everything the window callbacks share.
+#[derive(Clone)]
+struct Ctx {
+    store: Arc<Mutex<Store>>,
+    ws: Rc<RefCell<Workspace>>,
+    folders: Rc<RefCell<Vec<Folder>>>,
 }
 
-/// Shows the note with this id (or clears the reading view).
-fn show_note(ui: &AppWindow, store: &Mutex<Store>, id: &str) {
-    let note = locked(store).note(id).ok().flatten();
-    match note {
-        Some(note) => {
-            let shown: Vec<Line> = lines::lines(&note)
-                .into_iter()
-                .map(|l| Line {
-                    kind: l.kind as i32,
-                    text: l.text.into(),
-                    indent: i32::from(l.indent),
-                })
+impl Ctx {
+    fn refresh_folders(&self, ui: &AppWindow) {
+        let list = locked(&self.store).folders().unwrap_or_default();
+        let names = |first: &[&str]| {
+            let all: Vec<SharedString> = first
+                .iter()
+                .map(|s| SharedString::from(*s))
+                .chain(list.iter().map(|f| SharedString::from(f.name.as_str())))
                 .collect();
-            ui.set_lines(ModelRc::new(VecModel::from(shown)));
-            ui.set_note_title(note.title.clone().into());
-            let mut meta = format!("Edited {}", format::date(note.updated_at));
-            if !note.tags.is_empty() {
-                meta.push_str(&format!("  ·  {}", note.tags.join(", ")));
+            ModelRc::new(VecModel::from(all))
+        };
+        ui.set_folder_names(names(&["No folder"]));
+        ui.set_filter_names(names(&["All notes", "No folder"]));
+        *self.folders.borrow_mut() = list;
+    }
+
+    /// Fills the list of notes from the current tab, filter and search text.
+    fn refresh_notes(&self, ui: &AppWindow) {
+        let query = ui.get_query();
+        let found = {
+            let store = locked(&self.store);
+            if query.trim().is_empty() {
+                match ui.get_view() {
+                    1 => store.archived_notes(),
+                    2 => store.trashed_notes(),
+                    _ => store.active_notes(),
+                }
+            } else {
+                store.search(query.trim())
             }
-            ui.set_note_meta(meta.into());
-            ui.set_selected_id(id.into());
-            ui.set_has_note(true);
+        };
+        let folders = self.folders.borrow();
+        let filter = ui.get_filter_index();
+        let wanted = |summary: &NoteSummary| match filter {
+            0 => true,
+            1 => summary.folder_id.is_none(),
+            n => folders
+                .get((n - 2) as usize)
+                .is_some_and(|f| summary.folder_id.as_deref() == Some(f.id.as_str())),
+        };
+        let rows: Vec<NoteRow> = found
+            .unwrap_or_default()
+            .iter()
+            .filter(|s| wanted(s))
+            .map(row)
+            .collect();
+        ui.set_notes(ModelRc::new(VecModel::from(rows)));
+    }
+
+    fn show_rows(&self, ui: &AppWindow) {
+        let ws = self.ws.borrow();
+        let rows: Vec<EditRow> = ws
+            .note()
+            .map(editor::rows)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|r| EditRow {
+                kind: r.kind as i32,
+                block: r.block as i32,
+                item: r.item,
+                text: r.text.into(),
+                checked: r.checked,
+                indent: i32::from(r.indent),
+                marker: r.marker.into(),
+                first: r.first,
+            })
+            .collect();
+        ui.set_rows(ModelRc::new(VecModel::from(rows)));
+    }
+
+    /// Shows the open note (or the empty state) completely.
+    fn show_note(&self, ui: &AppWindow) {
+        ui.set_confirm_delete(false);
+        {
+            let ws = self.ws.borrow();
+            match ws.note() {
+                Some(note) => {
+                    ui.set_has_note(true);
+                    ui.set_editable(ws.editable());
+                    ui.set_note_title(note.title.clone().into());
+                    ui.set_note_tags(note.tags.join(", ").into());
+                    ui.set_pinned(note.pinned);
+                    ui.set_archived(note.archived);
+                    ui.set_trashed(note.is_trashed());
+                    ui.set_selected_id(note.id.clone().into());
+                    let folder = note
+                        .folder_id
+                        .as_ref()
+                        .and_then(|id| self.folders.borrow().iter().position(|f| &f.id == id));
+                    ui.set_note_folder_index(folder.map_or(0, |i| i as i32 + 1));
+                    ui.set_note_meta(meta(note).into());
+                }
+                None => {
+                    ui.set_has_note(false);
+                    ui.set_selected_id(SharedString::new());
+                }
+            }
         }
-        None => {
-            ui.set_selected_id(SharedString::new());
-            ui.set_has_note(false);
+        self.show_rows(ui);
+    }
+
+    /// Tells the user when a save did not go as planned and keeps the list current.
+    fn after_flush(&self, ui: &AppWindow, flush: Flush) {
+        match flush {
+            Flush::Saved => self.refresh_notes(ui),
+            Flush::Conflict => {
+                ui.set_status(
+                    "This note was changed by a sync; your last edit was not saved.".into(),
+                );
+                self.refresh_notes(ui);
+                self.show_note(ui);
+            }
+            Flush::Failed => ui.set_status("Could not save the note. Trying again.".into()),
+            Flush::Nothing => {}
         }
     }
+
+    /// Changes the open note; `rebuild` redraws the rows (not while the user is typing).
+    fn edit(&self, ui: &AppWindow, rebuild: bool, change: impl FnOnce(&mut Note)) {
+        self.ws.borrow_mut().edit(change);
+        if rebuild {
+            self.show_rows(ui);
+        }
+    }
+
+    /// An organizing change saved straight to the database, then the note is shown again.
+    fn organize(
+        &self,
+        ui: &AppWindow,
+        change: impl FnOnce(&mut Store, &str, i64) -> Result<(), stackpad_store::Error>,
+    ) {
+        let ok = self.ws.borrow_mut().organize(now_ms(), change);
+        if !ok {
+            ui.set_status("Write something first, then organize the note.".into());
+        }
+        self.refresh_notes(ui);
+        self.show_note(ui);
+    }
+}
+
+fn meta(note: &Note) -> String {
+    let mut text = format!("Edited {}", format::date(note.updated_at));
+    if note.archived {
+        text.push_str("  ·  Archived");
+    }
+    if note.is_trashed() {
+        text.push_str("  ·  In the trash");
+    }
+    text
 }
 
 fn refresh_paired(ui: &AppWindow, peers: &Mutex<PeerBook>) {
@@ -139,39 +248,257 @@ fn main() -> Result<(), Box<dyn Error>> {
         .or_else(|_| host.listen(0, events))?;
     let port = listener.port();
 
+    let ctx = Ctx {
+        store: store.clone(),
+        ws: Rc::new(RefCell::new(Workspace::new(store.clone()))),
+        folders: Rc::new(RefCell::new(Vec::new())),
+    };
     let ui = AppWindow::new()?;
-    refresh_notes(&ui, &store);
+    ctx.refresh_folders(&ui);
+    ctx.refresh_notes(&ui);
     refresh_paired(&ui, &host.peers);
     ui.set_status(format!("Listening on port {port}.").into());
 
+    // --- notes list ---
     ui.on_search({
-        let (weak, store): (Weak<AppWindow>, _) = (ui.as_weak(), store.clone());
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
         move |_| {
             if let Some(ui) = weak.upgrade() {
-                refresh_notes(&ui, &store);
+                ctx.refresh_notes(&ui);
+            }
+        }
+    });
+    ui.on_filter_changed({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ctx.refresh_notes(&ui);
             }
         }
     });
     ui.on_switch_view({
-        let (weak, store) = (ui.as_weak(), store.clone());
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
         move |view| {
             if let Some(ui) = weak.upgrade() {
+                let flush = ctx.ws.borrow_mut().close(now_ms());
+                ctx.after_flush(&ui, flush);
                 ui.set_view(view);
                 ui.set_query(SharedString::new());
-                show_note(&ui, &store, "");
-                refresh_notes(&ui, &store);
+                ctx.show_note(&ui);
+                ctx.refresh_notes(&ui);
             }
         }
     });
     ui.on_select_note({
-        let (weak, store) = (ui.as_weak(), store.clone());
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
         move |id| {
             if let Some(ui) = weak.upgrade() {
                 ui.set_sync_open(false);
-                show_note(&ui, &store, &id);
+                let flush = ctx.ws.borrow_mut().open(&id, now_ms());
+                ctx.after_flush(&ui, flush);
+                ctx.show_note(&ui);
             }
         }
     });
+    ui.on_new_note({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_sync_open(false);
+                if ui.get_view() != 0 {
+                    ui.set_view(0);
+                    ctx.refresh_notes(&ui);
+                }
+                let flush = ctx.ws.borrow_mut().start_new(new_id(), new_id(), now_ms());
+                ctx.after_flush(&ui, flush);
+                ctx.show_note(&ui);
+            }
+        }
+    });
+    ui.on_create_folder({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |name| {
+            let Some(ui) = weak.upgrade() else { return };
+            let made = locked(&ctx.store).create_folder(&new_id(), &name, now_ms());
+            match made {
+                Ok(Some(folder)) => {
+                    ui.set_new_folder(SharedString::new());
+                    ui.set_status(format!("Folder \"{}\" added.", folder.name).into());
+                    ctx.refresh_folders(&ui);
+                }
+                Ok(None) => ui.set_status("Type a name for the folder first.".into()),
+                Err(_) => ui.set_status("Could not add the folder.".into()),
+            }
+        }
+    });
+
+    // --- editing ---
+    ui.on_title_edited({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |text| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, false, |note| note.title = text.to_string());
+            }
+        }
+    });
+    ui.on_row_edited({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block, item, text| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, false, |note| {
+                    editor::set_text(note, block as usize, item, &text)
+                });
+            }
+        }
+    });
+    ui.on_row_toggled({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block, item| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| {
+                    editor::toggle(note, block as usize, item as usize)
+                });
+            }
+        }
+    });
+    ui.on_row_add_item({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| {
+                    editor::add_item(note, block as usize, new_id())
+                });
+            }
+        }
+    });
+    ui.on_row_remove_item({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block, item| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| {
+                    editor::remove_item(note, block as usize, item as usize)
+                });
+            }
+        }
+    });
+    ui.on_block_move({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block, delta| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| {
+                    editor::move_block(note, block as usize, delta);
+                });
+            }
+        }
+    });
+    ui.on_block_delete({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| editor::delete_block(note, block as usize));
+            }
+        }
+    });
+    ui.on_block_level({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |block| {
+            if let Some(ui) = weak.upgrade() {
+                ctx.edit(&ui, true, |note| editor::cycle_level(note, block as usize));
+            }
+        }
+    });
+    ui.on_add_block({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |kind| {
+            let (Some(ui), Some(kind)) = (weak.upgrade(), editor::NewBlock::from_index(kind))
+            else {
+                return;
+            };
+            ctx.edit(&ui, true, |note| editor::add_block(note, kind, &mut new_id));
+        }
+    });
+
+    // --- organizing ---
+    ui.on_tags_edited({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move |text| {
+            if let Some(ui) = weak.upgrade() {
+                let tags = editor::parse_tags(&text);
+                ctx.organize(&ui, move |store, id, now| store.set_tags(id, &tags, now));
+            }
+        }
+    });
+    ui.on_folder_selected({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let index = ui.get_note_folder_index();
+            let folder = (index > 0)
+                .then(|| {
+                    ctx.folders
+                        .borrow()
+                        .get(index as usize - 1)
+                        .map(|f| f.id.clone())
+                })
+                .flatten();
+            ctx.organize(&ui, move |store, id, now| {
+                store.set_folder(&[id.to_string()], folder.as_deref(), now)
+            });
+        }
+    });
+    ui.on_toggle_pin({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                let pin = !ui.get_pinned();
+                ctx.organize(&ui, move |store, id, now| {
+                    store.set_pinned(&[id.to_string()], pin, now)
+                });
+            }
+        }
+    });
+    ui.on_toggle_archive({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                let archive = !ui.get_archived();
+                ctx.organize(&ui, move |store, id, now| {
+                    store.set_archived(&[id.to_string()], archive, now)
+                });
+            }
+        }
+    });
+    ui.on_trash({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ctx.organize(&ui, |store, id, now| store.move_to_trash(id, now));
+            }
+        }
+    });
+    ui.on_restore({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                ctx.organize(&ui, |store, id, now| store.restore_from_trash(id, now));
+            }
+        }
+    });
+    ui.on_delete_forever({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let id = ctx.ws.borrow().note().map(|n| n.id.clone());
+            if let Some(id) = id {
+                let _ = locked(&ctx.store).delete_forever(&id, now_ms());
+            }
+            ctx.ws.borrow_mut().close(now_ms());
+            ctx.refresh_notes(&ui);
+            ctx.show_note(&ui);
+        }
+    });
+
+    // --- sync panel ---
     ui.on_toggle_sync({
         let weak = ui.as_weak();
         move || {
@@ -180,7 +507,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     });
-
     // The pairing code stops working after two minutes; the timer below hides it then.
     let code_expires = Rc::new(Cell::new(0i64));
     ui.on_show_pairing({
@@ -238,10 +564,22 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
+    // Every second: save pending edits.
+    let saver = Timer::default();
+    saver.start(TimerMode::Repeated, Duration::from_secs(1), {
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                let flush = ctx.ws.borrow_mut().flush(now_ms());
+                ctx.after_flush(&ui, flush);
+            }
+        }
+    });
+
     // Every half second: report finished syncs and hide an expired pairing code.
-    let timer = Timer::default();
-    timer.start(TimerMode::Repeated, Duration::from_millis(500), {
-        let (weak, store, host) = (ui.as_weak(), store.clone(), host.clone());
+    let watcher = Timer::default();
+    watcher.start(TimerMode::Repeated, Duration::from_millis(500), {
+        let (weak, ctx, host) = (ui.as_weak(), ctx.clone(), host.clone());
         move || {
             let Some(ui) = weak.upgrade() else { return };
             for event in inbox.try_iter() {
@@ -262,11 +600,13 @@ fn main() -> Result<(), Box<dyn Error>> {
                         ui.set_status(format!("Sync failed: {reason}").into())
                     }
                 }
-                refresh_notes(&ui, &store);
+                ctx.refresh_folders(&ui);
+                ctx.refresh_notes(&ui);
                 refresh_paired(&ui, &host.peers);
-                let selected = ui.get_selected_id();
-                if !selected.is_empty() {
-                    show_note(&ui, &store, &selected);
+                // A note being typed in keeps its text; any other is shown as synced.
+                if !ctx.ws.borrow().is_dirty() {
+                    ctx.ws.borrow_mut().reload();
+                    ctx.show_note(&ui);
                 }
             }
             if ui.get_pairing_active() && now_ms() > code_expires.get() {
@@ -278,6 +618,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
 
     ui.run()?;
+    ctx.ws.borrow_mut().close(now_ms());
     listener.stop();
     Ok(())
 }
