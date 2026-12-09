@@ -105,7 +105,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
-    implementation(libs.pdfbox.android)
+    // PdfBox brings the old jdk15to18 build of BouncyCastle; the jdk18on build used for the sync
+    // certificate has the same classes, so keep only that one.
+    implementation(libs.pdfbox.android) {
+        exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
+        exclude(group = "org.bouncycastle", module = "bcpkix-jdk15to18")
+        exclude(group = "org.bouncycastle", module = "bcutil-jdk15to18")
+    }
     implementation(libs.bouncycastle.pkix)
     implementation(libs.play.code.scanner)
 
