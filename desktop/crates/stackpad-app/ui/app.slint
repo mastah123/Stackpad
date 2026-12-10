@@ -369,7 +369,6 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 placeholder-text: "Checklist title";
                                 text: row.text;
-                                font-weight: 700;
                                 read-only: !root.editable;
                                 edited(text) => { root.row-edited(row.block, row.item, text); }
                             }
