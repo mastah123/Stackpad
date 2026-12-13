@@ -26,6 +26,8 @@ SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayName=Stackpad
 WizardStyle=modern
+SetupIconFile=..\crates\stackpad-app\assets\icon.ico
+UninstallDisplayIcon={app}\stackpad.exe
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked

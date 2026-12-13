@@ -502,3 +502,10 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Light and Dark switch immediately and are still chosen after restarting the app.
 - [ ] Saving a computer name shows "Name saved"; after a restart the phone shows the new name. An empty name goes back to the computer's own name.
 - [ ] Open data folder opens the folder that holds the notes.
+
+## PC note menu and icon
+
+- [ ] An open note shows the menu panel on the right: title, Created at, Last edited at, Tags, Folder, then Pin, Archive and Move to trash.
+- [ ] Pin/Unpin, Archive/Unarchive and Move to trash work and the note list updates; in the Trash tab the panel shows Restore and Delete forever (second click confirms).
+- [ ] Tags saved with Enter and the folder choice stick after reopening the note.
+- [ ] stackpad.exe, the window, the taskbar, the installer and its Start-menu shortcut show the Stackpad logo.

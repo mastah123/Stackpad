@@ -61,6 +61,43 @@ component Btn inherits Rectangle {
     }
 }
 
+component Tile inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> danger;
+    callback clicked();
+    horizontal-stretch: 1;
+    min-height: 84px;
+    VerticalLayout {
+        spacing: 4px;
+        alignment: start;
+        Rectangle {
+            height: 48px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: area.has-hover ? Theme.hover : Theme.control;
+            Text {
+                text: root.glyph;
+                font-size: 20px;
+                color: root.danger ? #d64545 : Theme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: 12px;
+            color: root.danger ? #d64545 : Theme.text;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 component Tab inherits Rectangle {
     in property <string> label;
     in property <bool> active;
@@ -100,9 +137,10 @@ component Mini inherits Rectangle {
 
 export component AppWindow inherits Window {
     title: "Stackpad";
-    preferred-width: 1120px;
+    icon: @image-url("../assets/icon.png");
+    preferred-width: 1200px;
     preferred-height: 700px;
-    min-width: 820px;
+    min-width: 980px;
     min-height: 520px;
     background: Theme.bg;
     default-font-size: 14px;
@@ -121,7 +159,8 @@ export component AppWindow inherits Window {
     in property <[string]> filter-names;
     in property <string> note-title;
     in property <string> note-tags;
-    in property <string> note-meta;
+    in property <string> note-created;
+    in property <string> note-edited;
     in property <bool> has-note;
     in property <bool> editable;
     in property <bool> pinned;
@@ -368,7 +407,9 @@ export component AppWindow inherits Window {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            if !root.settings-open && !root.sync-open && root.has-note : VerticalLayout {
+            if !root.settings-open && !root.sync-open && root.has-note : HorizontalLayout {
+              VerticalLayout {
+                horizontal-stretch: 1;
                 padding: 16px;
                 spacing: 8px;
                 LineEdit {
@@ -377,42 +418,6 @@ export component AppWindow inherits Window {
                     font-size: 22px;
                     read-only: !root.editable;
                     edited(text) => { root.title-edited(text); }
-                }
-                Text { text: root.note-meta; color: Theme.faint; font-size: 12px; wrap: word-wrap; }
-                HorizontalLayout {
-                    spacing: 8px;
-                    LineEdit {
-                        placeholder-text: "Tags, separated by commas (press Enter)";
-                        text: root.note-tags;
-                        read-only: !root.editable;
-                        accepted(text) => { root.tags-edited(text); }
-                    }
-                    ComboBox {
-                        width: 180px;
-                        model: root.folder-names;
-                        current-index <=> root.note-folder-index;
-                        enabled: !root.trashed;
-                        selected(value) => { root.folder-selected(); }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: start;
-                    if !root.trashed : Btn { text: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
-                    if !root.trashed : Btn { text: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
-                    if !root.trashed : Btn { text: "Move to trash"; clicked => { root.trash(); } }
-                    if root.trashed : Btn { text: "Restore"; clicked => { root.restore(); } }
-                    if root.trashed : Btn {
-                        text: root.confirm-delete ? "Click again to delete" : "Delete forever";
-                        clicked => {
-                            if (root.confirm-delete) {
-                                root.confirm-delete = false;
-                                root.delete-forever();
-                            } else {
-                                root.confirm-delete = true;
-                            }
-                        }
-                    }
                 }
                 ScrollView {
                     VerticalLayout {
@@ -540,6 +545,75 @@ export component AppWindow inherits Window {
                     Btn { text: "Code"; clicked => { root.add-block(5); } }
                     Btn { text: "Divider"; clicked => { root.add-block(6); } }
                 }
+              }
+              // Right: the note's menu, laid out like the phone's note menu.
+              Rectangle {
+                width: 264px;
+                background: Theme.panel;
+                ScrollView {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        alignment: start;
+                        Text {
+                            text: root.note-title == "" ? "Untitled" : root.note-title;
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: Theme.text;
+                            overflow: elide;
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
+                        HorizontalLayout {
+                            Text { text: "Created at"; color: Theme.muted; horizontal-stretch: 1; }
+                            Text { text: root.note-created; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+                        }
+                        HorizontalLayout {
+                            Text { text: "Last edited at"; color: Theme.muted; horizontal-stretch: 1; }
+                            Text { text: root.note-edited; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
+                        Text { text: "Tags"; color: Theme.muted; }
+                        LineEdit {
+                            placeholder-text: "Add tag (comma, then Enter)";
+                            text: root.note-tags;
+                            read-only: !root.editable;
+                            accepted(text) => { root.tags-edited(text); }
+                        }
+                        Text { text: "Folder"; color: Theme.muted; }
+                        ComboBox {
+                            model: root.folder-names;
+                            current-index <=> root.note-folder-index;
+                            enabled: !root.trashed;
+                            selected(value) => { root.folder-selected(); }
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
+                        if root.trashed : HorizontalLayout {
+                            spacing: 8px;
+                            Tile { glyph: "↩"; label: "Restore"; clicked => { root.restore(); } }
+                            Tile {
+                                glyph: "✖";
+                                label: root.confirm-delete ? "Click again" : "Delete forever";
+                                danger: true;
+                                clicked => {
+                                    if (root.confirm-delete) {
+                                        root.confirm-delete = false;
+                                        root.delete-forever();
+                                    } else {
+                                        root.confirm-delete = true;
+                                    }
+                                }
+                            }
+                            Rectangle { }
+                        }
+                        if !root.trashed : HorizontalLayout {
+                            spacing: 8px;
+                            Tile { glyph: "📌"; label: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
+                            Tile { glyph: "🗃"; label: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
+                            Tile { glyph: "🗑"; label: "Move to trash"; danger: true; clicked => { root.trash(); } }
+                        }
+                    }
+                }
+              }
             }
         }
     }

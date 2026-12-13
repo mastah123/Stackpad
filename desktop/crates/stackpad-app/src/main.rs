@@ -146,7 +146,8 @@ impl Ctx {
                         .as_ref()
                         .and_then(|id| self.folders.borrow().iter().position(|f| &f.id == id));
                     ui.set_note_folder_index(folder.map_or(0, |i| i as i32 + 1));
-                    ui.set_note_meta(meta(note).into());
+                    ui.set_note_created(format::date(note.created_at).into());
+                    ui.set_note_edited(format::date(note.updated_at).into());
                 }
                 None => {
                     ui.set_has_note(false);
@@ -194,17 +195,6 @@ impl Ctx {
         self.refresh_notes(ui);
         self.show_note(ui);
     }
-}
-
-fn meta(note: &Note) -> String {
-    let mut text = format!("Edited {}", format::date(note.updated_at));
-    if note.archived {
-        text.push_str("  ·  Archived");
-    }
-    if note.is_trashed() {
-        text.push_str("  ·  In the trash");
-    }
-    text
 }
 
 fn refresh_paired(ui: &AppWindow, peers: &Mutex<PeerBook>) {
