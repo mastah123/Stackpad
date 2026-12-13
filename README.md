@@ -40,13 +40,14 @@ on the device: there is no account, no cloud sync and no analytics.
 | Platform | Status | Get it |
 | --- | --- | --- |
 | **Android** 8.0 or newer | Available | [Download the APK](https://github.com/mastah123/stackpad/releases/latest) |
-| **Windows, macOS, Linux** | In development, no installer yet | [Releases page](https://github.com/mastah123/stackpad/releases) · [Desktop notes](docs/DESKTOP.md) |
+| **Windows, macOS, Linux** | Windows installer and portable exe are built when a version tag is pushed; macOS and Linux not packaged yet | [Releases page](https://github.com/mastah123/stackpad/releases) · [Desktop notes](docs/DESKTOP.md) |
 
 Open the APK on your phone. Android may ask you to allow installs from your browser or file manager the first time.
 Builds from every commit are also available as workflow artifacts under [Actions](https://github.com/mastah123/stackpad/actions).
 
-The PC button opens the Releases page. Until a desktop installer is published there it will have no PC file; installers will be listed here and on the Releases page, with Wi-Fi sync to the phone
-by scanning a QR code.
+The PC button opens the Releases page, where the Windows files (`Stackpad-<version>-windows-setup.exe` and
+`Stackpad-<version>-windows-portable.exe`) appear once the release workflow has run for a tag. The PC app syncs with the
+phone over Wi-Fi by scanning a QR code.
 
 ## Highlights
 

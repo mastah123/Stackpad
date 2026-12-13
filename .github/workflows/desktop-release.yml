@@ -1,0 +1,62 @@
+name: Desktop release
+
+# Builds the Windows files and attaches them to the GitHub release for a version tag.
+# Push a tag such as v2.23.0 (or start it by hand and give the tag). Nothing runs otherwise.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the files to, for example v2.23.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows exe and installer
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          crate=$(grep -m1 '^version' desktop/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          echo "tag version: $version, desktop version: $crate"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build
+        working-directory: desktop
+        run: cargo build --release -p stackpad-app
+      - name: Collect files
+        shell: bash
+        run: |
+          mkdir dist
+          cp desktop/target/release/stackpad.exe "dist/Stackpad-${{ steps.version.outputs.version }}-windows-portable.exe"
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            "/DAppVersion=${{ steps.version.outputs.version }}" `
+            "/DExePath=$env:GITHUB_WORKSPACE\desktop\target\release\stackpad.exe" `
+            "/O$env:GITHUB_WORKSPACE\dist" `
+            desktop\installer\stackpad.iss
+          Rename-Item dist\Stackpad-Setup.exe "Stackpad-${{ steps.version.outputs.version }}-windows-setup.exe"
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: dist/*.exe

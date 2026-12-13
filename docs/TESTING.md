@@ -487,3 +487,10 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Export a note as image and PDF next to the editor: the page color and text look like the editor; the quote card is cream with a thin outline and no colored bar; code is dark navy with light text; prompts are lavender; link cards show their picture (and hide it when Include pictures is off); the title has room below it and the date line has room before the first block. Check light, dark and match-app themes.
 - [ ] Headings: in a text block with Heading 1, 2 and 3 lines, the lines do not overlap and the caret sits on the line you tapped (not on the line above), at every text size (Small, Medium, Large). Typing, selecting and the handle behave the same in heading lines as in body lines.
 - [ ] New logo: the launcher icon shows the S of blocks on a sand background in square, round and themed (monochrome) shapes without clipping; the reminder notification's small icon is the S in one color; the widget and the side menu show the same logo.
+
+## Windows release files (after pushing a version tag)
+
+- [ ] The `Desktop release` workflow finishes green and the release lists `...-windows-setup.exe` and `...-windows-portable.exe`.
+- [ ] The portable exe opens the Stackpad window without a console window.
+- [ ] The installer installs (no admin needed), adds a Start-menu entry, launches the app, and uninstalls cleanly.
+- [ ] Windows SmartScreen may warn because the files are unsigned; "Run anyway" works.
