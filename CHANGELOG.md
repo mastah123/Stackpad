@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- PC app navigation like the phone's drawer: logo, name and Settings gear on top; All notes, Pinned, Archive and Trash with counts; a bottom bar with Home, Folders and Tags (click a folder or a tag to filter) and a moon/sun button for the theme. The note list moved to its own column with the title of what it shows. Sync with phone is opened from Settings. Reminders are not shown because the PC app has none.
 - PC app note menu: a permanent panel on the right of the open note, laid out like the phone's note menu: title, Created at and Last edited at, tags, folder, and tiles for Pin, Archive and Move to trash (Restore and Delete forever in the trash). Phone items that do not exist on the PC yet (Lock, History, Copy, Share, Export, Duplicate, Add to home, Select blocks, color) are not shown.
 - PC app icon: the Stackpad logo (sand tile, coral block) on stackpad.exe, the window, the installer and shortcuts.
 - PC app Settings screen (sidebar button): Light or Dark look, the name shown on the phone (used after a restart), listening port and version, and a button that opens the data folder. Choices are kept in `settings.txt` in the data folder.

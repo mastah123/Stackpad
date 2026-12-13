@@ -81,6 +81,9 @@ impl Ctx {
                 match ui.get_view() {
                     1 => store.archived_notes(),
                     2 => store.trashed_notes(),
+                    3 => store
+                        .active_notes()
+                        .map(|all| all.into_iter().filter(|s| s.pinned).collect()),
                     _ => store.active_notes(),
                 }
             } else {
@@ -89,7 +92,11 @@ impl Ctx {
         };
         let folders = self.folders.borrow();
         let filter = ui.get_filter_index();
-        let wanted = |summary: &NoteSummary| match filter {
+        let tag = ui.get_tag_filter();
+        let tagged = |summary: &NoteSummary| {
+            tag.is_empty() || summary.tags.iter().any(|t| t == tag.as_str())
+        };
+        let in_folder = |summary: &NoteSummary| match filter {
             0 => true,
             1 => summary.folder_id.is_none(),
             n => folders
@@ -99,10 +106,31 @@ impl Ctx {
         let rows: Vec<NoteRow> = found
             .unwrap_or_default()
             .iter()
-            .filter(|s| wanted(s))
+            .filter(|s| tagged(s) && in_folder(s))
             .map(row)
             .collect();
         ui.set_notes(ModelRc::new(VecModel::from(rows)));
+        self.refresh_counts(ui);
+    }
+
+    /// Numbers and tag list shown in the navigation.
+    fn refresh_counts(&self, ui: &AppWindow) {
+        let store = locked(&self.store);
+        let active = store.active_notes().unwrap_or_default();
+        ui.set_count_all(active.len() as i32);
+        ui.set_count_pinned(active.iter().filter(|s| s.pinned).count() as i32);
+        ui.set_count_archive(store.archived_notes().map_or(0, |v| v.len()) as i32);
+        ui.set_count_trash(store.trashed_notes().map_or(0, |v| v.len()) as i32);
+        let tags: Vec<TagRow> = store
+            .tag_counts()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|t| TagRow {
+                tag: t.tag.into(),
+                count: t.count as i32,
+            })
+            .collect();
+        ui.set_tag_rows(ModelRc::new(VecModel::from(tags)));
     }
 
     fn show_rows(&self, ui: &AppWindow) {

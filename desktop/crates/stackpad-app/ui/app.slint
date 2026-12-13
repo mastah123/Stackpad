@@ -19,6 +19,11 @@ export struct EditRow {
     first: bool,
 }
 
+export struct TagRow {
+    tag: string,
+    count: int,
+}
+
 export struct PairedRow {
     id: string,
     name: string,
@@ -98,21 +103,62 @@ component Tile inherits Rectangle {
     }
 }
 
-component Tab inherits Rectangle {
+component NavItem inherits Rectangle {
+    in property <image> icon;
     in property <string> label;
+    in property <int> count: -1;
     in property <bool> active;
     callback clicked();
-    height: 32px;
-    border-radius: 16px;
-    background: active ? Theme.accent : transparent;
-    Text {
-        text: label;
-        color: active ? white : Theme.text;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    height: 44px;
+    border-radius: 22px;
+    background: root.active ? Theme.selected : (area.has-hover ? Theme.hover : transparent);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 12px;
+        Image {
+            source: root.icon;
+            colorize: root.active ? Theme.accent : Theme.muted;
+            width: 22px;
+            image-fit: contain;
+        }
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.count >= 0 : Text {
+            text: root.count;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
     }
-    TouchArea {
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component BarButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> active;
+    callback clicked();
+    width: 48px;
+    height: 40px;
+    border-radius: 20px;
+    background: root.active ? Theme.selected : (area.has-hover ? Theme.hover : transparent);
+    Image {
+        source: root.icon;
+        colorize: root.active ? Theme.accent : Theme.muted;
+        width: 22px;
+        height: 22px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    area := TouchArea {
         clicked => { root.clicked(); }
     }
 }
@@ -138,9 +184,9 @@ component Mini inherits Rectangle {
 export component AppWindow inherits Window {
     title: "Stackpad";
     icon: @image-url("../assets/icon.png");
-    preferred-width: 1200px;
+    preferred-width: 1360px;
     preferred-height: 700px;
-    min-width: 980px;
+    min-width: 1160px;
     min-height: 520px;
     background: Theme.bg;
     default-font-size: 14px;
@@ -148,6 +194,14 @@ export component AppWindow inherits Window {
     function apply-theme() {
         Theme.dark = root.dark-mode;
         Palette.color-scheme = root.dark-mode ? ColorScheme.dark : ColorScheme.light;
+    }
+    // Opens one of the lists (0 all, 1 archive, 2 trash, 3 pinned) with no folder or tag filter.
+    function go(view: int) {
+        root.settings-open = false;
+        if (root.sync-open) { root.toggle-sync(); }
+        root.filter-index = 0;
+        root.tag-filter = "";
+        root.switch-view(view);
     }
     init => { root.apply-theme(); }
     changed dark-mode => { root.apply-theme(); }
@@ -175,6 +229,13 @@ export component AppWindow inherits Window {
     in-out property <int> note-folder-index;
     in-out property <int> filter-index;
     in-out property <int> view;
+    in-out property <int> side-tab;
+    in-out property <string> tag-filter;
+    in property <int> count-all;
+    in property <int> count-pinned;
+    in property <int> count-archive;
+    in property <int> count-trash;
+    in property <[TagRow]> tag-rows;
     in-out property <string> query;
     in-out property <bool> settings-open;
     in-out property <bool> dark-mode;
@@ -215,28 +276,147 @@ export component AppWindow inherits Window {
     callback delete-forever();
 
     HorizontalLayout {
-        // Left: tabs, filters, search and the list of notes.
+        // Left: navigation, like the phone's drawer.
         Rectangle {
-            width: 320px;
+            width: 236px;
             background: Theme.panel;
             VerticalLayout {
                 padding: 12px;
                 spacing: 8px;
                 HorizontalLayout {
+                    spacing: 10px;
+                    height: 44px;
+                    Image { source: @image-url("../assets/icon.png"); width: 36px; image-fit: contain; }
+                    Text { text: "Stackpad"; font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                    BarButton {
+                        width: 40px;
+                        icon: @image-url("../assets/icons/settings.png");
+                        active: root.settings-open;
+                        clicked => {
+                            if (root.sync-open) { root.toggle-sync(); }
+                            root.settings-open = !root.settings-open;
+                        }
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        if root.side-tab == 0 : NavItem {
+                            icon: @image-url("../assets/icons/notes.png");
+                            label: "All notes";
+                            count: root.count-all;
+                            active: !root.settings-open && root.view == 0 && root.filter-index == 0 && root.tag-filter == "";
+                            clicked => { root.go(0); }
+                        }
+                        if root.side-tab == 0 : NavItem {
+                            icon: @image-url("../assets/icons/pin.png");
+                            label: "Pinned";
+                            count: root.count-pinned;
+                            active: !root.settings-open && root.view == 3;
+                            clicked => { root.go(3); }
+                        }
+                        if root.side-tab == 0 : NavItem {
+                            icon: @image-url("../assets/icons/archive.png");
+                            label: "Archive";
+                            count: root.count-archive;
+                            active: !root.settings-open && root.view == 1;
+                            clicked => { root.go(1); }
+                        }
+                        if root.side-tab == 0 : NavItem {
+                            icon: @image-url("../assets/icons/trash.png");
+                            label: "Trash";
+                            count: root.count-trash;
+                            active: !root.settings-open && root.view == 2;
+                            clicked => { root.go(2); }
+                        }
+                        if root.side-tab == 1 : Text { text: "Folders"; color: Theme.muted; font-size: 12px; }
+                        if root.side-tab == 1 : VerticalLayout {
+                            spacing: 4px;
+                            for name[i] in root.filter-names : NavItem {
+                                icon: @image-url("../assets/icons/folder.png");
+                                label: name;
+                                active: !root.settings-open && root.view == 0 && root.tag-filter == "" && root.filter-index == i;
+                                clicked => {
+                                    root.go(0);
+                                    root.filter-index = i;
+                                    root.filter-changed();
+                                }
+                            }
+                        }
+                        if root.side-tab == 1 : HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit {
+                                placeholder-text: "New folder";
+                                text <=> root.new-folder;
+                                accepted(text) => { root.create-folder(text); }
+                            }
+                            Btn { text: "Add"; clicked => { root.create-folder(root.new-folder); } }
+                        }
+                        if root.side-tab == 2 : Text { text: "Tags"; color: Theme.muted; font-size: 12px; }
+                        if root.side-tab == 2 && root.tag-rows.length == 0 : Text {
+                            text: "No tags yet. Add one to a note.";
+                            color: Theme.faint;
+                            wrap: word-wrap;
+                        }
+                        if root.side-tab == 2 : VerticalLayout {
+                            spacing: 4px;
+                            for entry in root.tag-rows : NavItem {
+                                icon: @image-url("../assets/icons/tag.png");
+                                label: "#" + entry.tag;
+                                count: entry.count;
+                                active: !root.settings-open && root.view == 0 && root.tag-filter == entry.tag;
+                                clicked => {
+                                    root.go(0);
+                                    root.tag-filter = entry.tag;
+                                    root.filter-changed();
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.line; }
+                HorizontalLayout {
                     spacing: 6px;
-                    Tab { label: "Notes"; active: root.view == 0; clicked => { root.settings-open = false; root.switch-view(0); } }
-                    Tab { label: "Archive"; active: root.view == 1; clicked => { root.settings-open = false; root.switch-view(1); } }
-                    Tab { label: "Trash"; active: root.view == 2; clicked => { root.settings-open = false; root.switch-view(2); } }
+                    BarButton { icon: @image-url("../assets/icons/home.png"); active: root.side-tab == 0; clicked => { root.side-tab = 0; } }
+                    BarButton { icon: @image-url("../assets/icons/folder.png"); active: root.side-tab == 1; clicked => { root.side-tab = 1; } }
+                    BarButton { icon: @image-url("../assets/icons/tag.png"); active: root.side-tab == 2; clicked => { root.side-tab = 2; } }
+                    Rectangle { horizontal-stretch: 1; }
+                    BarButton {
+                        icon: root.dark-mode ? @image-url("../assets/icons/sun.png") : @image-url("../assets/icons/moon.png");
+                        clicked => {
+                            root.dark-mode = !root.dark-mode;
+                            root.theme-changed(root.dark-mode);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Middle: the list of notes.
+        Rectangle {
+            width: 300px;
+            background: Theme.bg;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                Text {
+                    text: root.view == 1 ? "Archive"
+                        : root.view == 2 ? "Trash"
+                        : root.view == 3 ? "Pinned"
+                        : root.tag-filter != "" ? "#" + root.tag-filter
+                        : root.filter-index > 0 ? root.filter-names[root.filter-index]
+                        : "All notes";
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    overflow: elide;
                 }
                 Btn {
                     text: "New note";
                     primary: true;
                     clicked => { root.settings-open = false; root.new-note(); }
-                }
-                ComboBox {
-                    model: root.filter-names;
-                    current-index <=> root.filter-index;
-                    selected(value) => { root.filter-changed(); }
                 }
                 LineEdit {
                     placeholder-text: "Search notes";
@@ -279,34 +459,6 @@ export component AppWindow inherits Window {
                             TouchArea {
                                 clicked => { root.settings-open = false; root.select-note(row.id); }
                             }
-                        }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    LineEdit {
-                        placeholder-text: "New folder";
-                        text <=> root.new-folder;
-                        accepted(text) => { root.create-folder(text); }
-                    }
-                    Btn {
-                        text: "Add";
-                        clicked => { root.create-folder(root.new-folder); }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    Btn {
-                        horizontal-stretch: 1;
-                        text: root.sync-open ? "Close sync" : "Sync with phone";
-                        clicked => { root.settings-open = false; root.toggle-sync(); }
-                    }
-                    Btn {
-                        horizontal-stretch: 1;
-                        text: root.settings-open ? "Close settings" : "Settings";
-                        clicked => {
-                            if (root.sync-open) { root.toggle-sync(); }
-                            root.settings-open = !root.settings-open;
                         }
                     }
                 }

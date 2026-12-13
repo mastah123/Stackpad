@@ -509,3 +509,12 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Pin/Unpin, Archive/Unarchive and Move to trash work and the note list updates; in the Trash tab the panel shows Restore and Delete forever (second click confirms).
 - [ ] Tags saved with Enter and the folder choice stick after reopening the note.
 - [ ] stackpad.exe, the window, the taskbar, the installer and its Start-menu shortcut show the Stackpad logo.
+
+## PC navigation
+
+- [ ] The left column shows the logo, "Stackpad", the Settings gear, All notes, Pinned, Archive and Trash with correct counts, and the bottom bar (Home, Folders, Tags, moon/sun).
+- [ ] Each item opens the right list; the list column title matches; the active item is highlighted.
+- [ ] Folders: choosing a folder (or "No folder") filters the list; adding a folder from there works.
+- [ ] Tags: lists tags with counts; choosing one filters the list; All notes clears the filter.
+- [ ] The moon/sun button switches Light and Dark and is remembered; the gear opens and closes Settings.
+- [ ] Sync with phone is reachable from Settings.
