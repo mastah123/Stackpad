@@ -5,6 +5,7 @@ mod editor;
 mod format;
 mod paths;
 mod qr_image;
+mod settings;
 mod workspace;
 
 use std::cell::{Cell, RefCell};
@@ -14,6 +15,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use settings::Settings;
 use slint::{ModelRc, SharedString, Timer, TimerMode, VecModel};
 use stackpad_core::{Folder, Note, NoteSummary};
 use stackpad_link::random::device_id as new_id;
@@ -232,7 +234,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     let store = Arc::new(Mutex::new(opened));
 
     let env = |key: &str| std::env::var(key).ok();
-    let identity = Identity::load_or_create(&dir.join("identity"), &paths::device_name(&env))?;
+    let settings_path = dir.join("settings.txt");
+    let settings = Rc::new(RefCell::new(Settings::load(&settings_path)));
+    let computer_name = paths::device_name(&env);
+    let device_name = settings
+        .borrow()
+        .device_name
+        .clone()
+        .unwrap_or(computer_name);
+    let identity = Identity::load_or_create(&dir.join("identity"), &device_name)?;
     let peers_path = dir.join("peers.json");
     let host = Arc::new(SyncHost::new(
         identity,
@@ -258,6 +268,76 @@ fn main() -> Result<(), Box<dyn Error>> {
     ctx.refresh_notes(&ui);
     refresh_paired(&ui, &host.peers);
     ui.set_status(format!("Listening on port {port}.").into());
+
+    // --- settings ---
+    ui.set_dark_mode(settings.borrow().dark);
+    ui.set_device_name(
+        settings
+            .borrow()
+            .device_name
+            .clone()
+            .unwrap_or_default()
+            .into(),
+    );
+    ui.set_data_path(format!("Your notes are stored in {}", dir.display()).into());
+    ui.set_app_info(
+        format!(
+            "Stackpad {} is listening for phones on port {port}. Pair and forget phones in Sync with phone.",
+            env!("CARGO_PKG_VERSION")
+        )
+        .into(),
+    );
+    ui.on_theme_changed({
+        let (weak, settings, path) = (ui.as_weak(), settings.clone(), settings_path.clone());
+        move |dark| {
+            settings.borrow_mut().dark = dark;
+            let saved = settings.borrow().save(&path);
+            if let Some(ui) = weak.upgrade() {
+                if saved.is_err() {
+                    ui.set_status("Could not remember the theme.".into());
+                }
+            }
+        }
+    });
+    ui.on_rename_device({
+        let (weak, settings, path) = (ui.as_weak(), settings.clone(), settings_path.clone());
+        move |name| {
+            settings.borrow_mut().device_name = settings::clean_name(&name);
+            let saved = settings.borrow().save(&path);
+            if let Some(ui) = weak.upgrade() {
+                ui.set_device_name(
+                    settings
+                        .borrow()
+                        .device_name
+                        .clone()
+                        .unwrap_or_default()
+                        .into(),
+                );
+                ui.set_status(
+                    if saved.is_ok() {
+                        "Name saved. Restart Stackpad to use it on your phone."
+                    } else {
+                        "Could not save the name."
+                    }
+                    .into(),
+                );
+            }
+        }
+    });
+    ui.on_open_data_folder({
+        let (weak, dir) = (ui.as_weak(), dir.clone());
+        move || {
+            let opener = match std::env::consts::OS {
+                "windows" => "explorer",
+                "macos" => "open",
+                _ => "xdg-open",
+            };
+            let result = std::process::Command::new(opener).arg(&dir).spawn();
+            if let (Err(_), Some(ui)) = (result, weak.upgrade()) {
+                ui.set_status("Could not open the data folder.".into());
+            }
+        }
+    });
 
     // --- notes list ---
     ui.on_search({

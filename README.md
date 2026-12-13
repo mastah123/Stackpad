@@ -49,6 +49,8 @@ The PC button opens the Releases page, where the Windows files (`Stackpad-<versi
 `Stackpad-<version>-windows-portable.exe`) appear once the release workflow has run for a tag. The PC app syncs with the
 phone over Wi-Fi by scanning a QR code.
 
+Windows may say the installer is from an unknown publisher ("Windows protected your PC"), because the files are not code-signed yet. Choose **More info**, then **Run anyway**.
+
 ## Highlights
 
 - **Blocks for everything**: text, bullet, numbered, letter and checkbox lists (nested up to four levels), pictures, tables with formulas, voice notes, links with previews, prompt, quote and code cards, dividers.

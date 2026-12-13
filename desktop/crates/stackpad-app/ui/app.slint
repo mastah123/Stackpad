@@ -1,4 +1,4 @@
-import { Button, ComboBox, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { ComboBox, LineEdit, Palette, ScrollView, TextEdit } from "std-widgets.slint";
 
 export struct NoteRow {
     id: string,
@@ -25,16 +25,52 @@ export struct PairedRow {
     last: string,
 }
 
+global Theme {
+    in-out property <bool> dark: false;
+    out property <color> bg: dark ? #1c1814 : #f4f0eb;
+    out property <color> panel: dark ? #241f1a : #fbf9f6;
+    out property <color> text: dark ? #efe7df : #2b231d;
+    out property <color> muted: dark ? #b3a89d : #6f655c;
+    out property <color> faint: dark ? #968b81 : #8a7f75;
+    out property <color> line: dark ? #4a4038 : #cfc6bd;
+    out property <color> hover: dark ? #3a322c : #e4d8cf;
+    out property <color> selected: dark ? #43302a : #ecdcd3;
+    out property <color> control: dark ? #2f2822 : #ffffff;
+    out property <color> accent: #c8553d;
+}
+
+component Btn inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    callback clicked();
+    preferred-width: label.preferred-width + 28px;
+    height: 34px;
+    border-radius: 8px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: Theme.line;
+    background: root.primary ? (area.has-hover ? #b04a35 : Theme.accent) : (area.has-hover ? Theme.hover : Theme.control);
+    label := Text {
+        text: root.text;
+        color: root.primary ? white : Theme.text;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 component Tab inherits Rectangle {
     in property <string> label;
     in property <bool> active;
     callback clicked();
     height: 32px;
     border-radius: 16px;
-    background: active ? #c8553d : transparent;
+    background: active ? Theme.accent : transparent;
     Text {
         text: label;
-        color: active ? white : #4a4038;
+        color: active ? white : Theme.text;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -50,10 +86,10 @@ component Mini inherits Rectangle {
     width: 24px;
     height: 24px;
     border-radius: 4px;
-    background: area.has-hover ? #e4d8cf : transparent;
+    background: area.has-hover ? Theme.hover : transparent;
     Text {
         text: glyph;
-        color: #4a4038;
+        color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -68,8 +104,15 @@ export component AppWindow inherits Window {
     preferred-height: 700px;
     min-width: 820px;
     min-height: 520px;
-    background: #f4f0eb;
+    background: Theme.bg;
     default-font-size: 14px;
+
+    function apply-theme() {
+        Theme.dark = root.dark-mode;
+        Palette.color-scheme = root.dark-mode ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { root.apply-theme(); }
+    changed dark-mode => { root.apply-theme(); }
 
     in property <[NoteRow]> notes;
     in property <[EditRow]> rows;
@@ -94,9 +137,17 @@ export component AppWindow inherits Window {
     in-out property <int> filter-index;
     in-out property <int> view;
     in-out property <string> query;
+    in-out property <bool> settings-open;
+    in-out property <bool> dark-mode;
+    in-out property <string> device-name;
+    in property <string> app-info;
+    in property <string> data-path;
     in-out property <bool> confirm-delete;
     in-out property <string> new-folder;
 
+    callback theme-changed(bool);
+    callback rename-device(string);
+    callback open-data-folder();
     callback search(string);
     callback switch-view(int);
     callback filter-changed();
@@ -128,20 +179,20 @@ export component AppWindow inherits Window {
         // Left: tabs, filters, search and the list of notes.
         Rectangle {
             width: 320px;
-            background: #fbf9f6;
+            background: Theme.panel;
             VerticalLayout {
                 padding: 12px;
                 spacing: 8px;
                 HorizontalLayout {
                     spacing: 6px;
-                    Tab { label: "Notes"; active: root.view == 0; clicked => { root.switch-view(0); } }
-                    Tab { label: "Archive"; active: root.view == 1; clicked => { root.switch-view(1); } }
-                    Tab { label: "Trash"; active: root.view == 2; clicked => { root.switch-view(2); } }
+                    Tab { label: "Notes"; active: root.view == 0; clicked => { root.settings-open = false; root.switch-view(0); } }
+                    Tab { label: "Archive"; active: root.view == 1; clicked => { root.settings-open = false; root.switch-view(1); } }
+                    Tab { label: "Trash"; active: root.view == 2; clicked => { root.settings-open = false; root.switch-view(2); } }
                 }
-                Button {
+                Btn {
                     text: "New note";
                     primary: true;
-                    clicked => { root.new-note(); }
+                    clicked => { root.settings-open = false; root.new-note(); }
                 }
                 ComboBox {
                     model: root.filter-names;
@@ -159,34 +210,35 @@ export component AppWindow inherits Window {
                         alignment: start;
                         if root.notes.length == 0 : Text {
                             text: "No notes here.";
-                            color: #8a7f75;
+                            color: Theme.faint;
                         }
                         for row in root.notes : Rectangle {
                             height: 64px;
                             border-radius: 8px;
-                            background: row.id == root.selected-id ? #ecdcd3 : transparent;
+                            background: row.id == root.selected-id ? Theme.selected : transparent;
                             VerticalLayout {
                                 padding: 8px;
                                 spacing: 2px;
                                 Text {
                                     text: (row.pinned ? "📌 " : "") + (row.title == "" ? "Untitled" : row.title);
+                                    color: Theme.text;
                                     font-weight: 600;
                                     overflow: elide;
                                 }
                                 Text {
                                     text: row.preview;
-                                    color: #6f655c;
+                                    color: Theme.muted;
                                     font-size: 12px;
                                     overflow: elide;
                                 }
                                 Text {
                                     text: row.date;
-                                    color: #9a8f85;
+                                    color: Theme.faint;
                                     font-size: 11px;
                                 }
                             }
                             TouchArea {
-                                clicked => { root.select-note(row.id); }
+                                clicked => { root.settings-open = false; root.select-note(row.id); }
                             }
                         }
                     }
@@ -198,18 +250,30 @@ export component AppWindow inherits Window {
                         text <=> root.new-folder;
                         accepted(text) => { root.create-folder(text); }
                     }
-                    Button {
+                    Btn {
                         text: "Add";
                         clicked => { root.create-folder(root.new-folder); }
                     }
                 }
-                Button {
-                    text: root.sync-open ? "Close sync" : "Sync with phone";
-                    clicked => { root.toggle-sync(); }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Btn {
+                        horizontal-stretch: 1;
+                        text: root.sync-open ? "Close sync" : "Sync with phone";
+                        clicked => { root.settings-open = false; root.toggle-sync(); }
+                    }
+                    Btn {
+                        horizontal-stretch: 1;
+                        text: root.settings-open ? "Close settings" : "Settings";
+                        clicked => {
+                            if (root.sync-open) { root.toggle-sync(); }
+                            root.settings-open = !root.settings-open;
+                        }
+                    }
                 }
                 Text {
                     text: root.status;
-                    color: #6f655c;
+                    color: Theme.muted;
                     font-size: 12px;
                     wrap: word-wrap;
                 }
@@ -218,16 +282,59 @@ export component AppWindow inherits Window {
 
         // Right: the open note, or the sync panel.
         Rectangle {
-            if root.sync-open : ScrollView {
+            background: Theme.bg;
+            if root.settings-open : ScrollView {
                 VerticalLayout {
                     padding: 24px;
                     spacing: 12px;
                     alignment: start;
-                    Text { text: "Sync with your phone"; font-size: 22px; font-weight: 700; }
+                    Text { text: "Settings"; font-size: 22px; font-weight: 700; color: Theme.text; }
+                    Text { text: "Appearance"; font-size: 16px; font-weight: 600; color: Theme.text; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Btn { text: "Light"; primary: !root.dark-mode; clicked => { root.dark-mode = false; root.theme-changed(false); } }
+                        Btn { text: "Dark"; primary: root.dark-mode; clicked => { root.dark-mode = true; root.theme-changed(true); } }
+                    }
+                    Text { text: "This computer's name"; font-size: 16px; font-weight: 600; color: Theme.text; }
+                    Text {
+                        text: "Shown on your phone. A new name is used after you restart Stackpad; leave it empty to use the computer's own name.";
+                        wrap: word-wrap;
+                        color: Theme.muted;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        LineEdit {
+                            text <=> root.device-name;
+                            placeholder-text: "Computer name";
+                            accepted(text) => { root.rename-device(text); }
+                        }
+                        Btn { text: "Save"; clicked => { root.rename-device(root.device-name); } }
+                    }
+                    Text { text: "Sync"; font-size: 16px; font-weight: 600; color: Theme.text; }
+                    Text { text: root.app-info; wrap: word-wrap; color: Theme.muted; }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn { text: "Open sync with phone"; clicked => { root.settings-open = false; if (!root.sync-open) { root.toggle-sync(); } } }
+                    }
+                    Text { text: "About"; font-size: 16px; font-weight: 600; color: Theme.text; }
+                    Text { text: root.data-path; wrap: word-wrap; color: Theme.muted; }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn { text: "Open data folder"; clicked => { root.open-data-folder(); } }
+                    }
+                }
+            }
+            if !root.settings-open && root.sync-open : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+                    alignment: start;
+                    Text { text: "Sync with your phone"; font-size: 22px; font-weight: 700; color: Theme.text; }
                     Text {
                         text: "Open Stackpad on your phone on the same Wi-Fi, go to Settings > Sync between PC and mobile and scan the code below. Keep this window open while syncing.";
                         wrap: word-wrap;
-                        color: #4a4038;
+                        color: Theme.text;
                     }
                     if root.pairing-active : Image {
                         source: root.qr;
@@ -235,33 +342,33 @@ export component AppWindow inherits Window {
                         height: 260px;
                         image-fit: contain;
                     }
-                    Text { text: root.pairing-hint; color: #6f655c; wrap: word-wrap; }
+                    Text { text: root.pairing-hint; color: Theme.muted; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
-                        Button { text: root.pairing-active ? "New code" : "Show pairing code"; clicked => { root.show-pairing(); } }
-                        if root.pairing-active : Button { text: "Hide code"; clicked => { root.stop-pairing(); } }
+                        Btn { text: root.pairing-active ? "New code" : "Show pairing code"; clicked => { root.show-pairing(); } }
+                        if root.pairing-active : Btn { text: "Hide code"; clicked => { root.stop-pairing(); } }
                     }
-                    Text { text: "Paired phones"; font-size: 16px; font-weight: 600; }
-                    if root.paired.length == 0 : Text { text: "No phone is paired yet."; color: #8a7f75; }
+                    Text { text: "Paired phones"; font-size: 16px; font-weight: 600; color: Theme.text; }
+                    if root.paired.length == 0 : Text { text: "No phone is paired yet."; color: Theme.faint; }
                     for phone in root.paired : HorizontalLayout {
                         spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            Text { text: phone.name; font-weight: 600; }
-                            Text { text: phone.last; color: #6f655c; font-size: 12px; }
+                            Text { text: phone.name; font-weight: 600; color: Theme.text; }
+                            Text { text: phone.last; color: Theme.muted; font-size: 12px; }
                         }
-                        Button { text: "Forget"; clicked => { root.forget(phone.id); } }
+                        Btn { text: "Forget"; clicked => { root.forget(phone.id); } }
                     }
                 }
             }
-            if !root.sync-open && !root.has-note : Text {
+            if !root.settings-open && !root.sync-open && !root.has-note : Text {
                 text: "Select a note, or start a new one.";
-                color: #8a7f75;
+                color: Theme.faint;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            if !root.sync-open && root.has-note : VerticalLayout {
+            if !root.settings-open && !root.sync-open && root.has-note : VerticalLayout {
                 padding: 16px;
                 spacing: 8px;
                 LineEdit {
@@ -271,7 +378,7 @@ export component AppWindow inherits Window {
                     read-only: !root.editable;
                     edited(text) => { root.title-edited(text); }
                 }
-                Text { text: root.note-meta; color: #8a7f75; font-size: 12px; wrap: word-wrap; }
+                Text { text: root.note-meta; color: Theme.faint; font-size: 12px; wrap: word-wrap; }
                 HorizontalLayout {
                     spacing: 8px;
                     LineEdit {
@@ -291,11 +398,11 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: start;
-                    if !root.trashed : Button { text: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
-                    if !root.trashed : Button { text: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
-                    if !root.trashed : Button { text: "Move to trash"; clicked => { root.trash(); } }
-                    if root.trashed : Button { text: "Restore"; clicked => { root.restore(); } }
-                    if root.trashed : Button {
+                    if !root.trashed : Btn { text: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
+                    if !root.trashed : Btn { text: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
+                    if !root.trashed : Btn { text: "Move to trash"; clicked => { root.trash(); } }
+                    if root.trashed : Btn { text: "Restore"; clicked => { root.restore(); } }
+                    if root.trashed : Btn {
                         text: root.confirm-delete ? "Click again to delete" : "Delete forever";
                         clicked => {
                             if (root.confirm-delete) {
@@ -342,7 +449,7 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 spacing: 6px;
                                 padding-left: row.indent * 22px;
-                                Text { text: row.marker; width: 28px; vertical-alignment: center; }
+                                Text { text: row.marker; width: 28px; vertical-alignment: center; color: Theme.text; }
                                 LineEdit {
                                     text: row.text;
                                     read-only: !root.editable;
@@ -375,7 +482,7 @@ export component AppWindow inherits Window {
                             if row.kind == 7 : HorizontalLayout {
                                 horizontal-stretch: 1;
                                 spacing: 6px;
-                                Rectangle { width: 3px; background: #c8553d; }
+                                Rectangle { width: 3px; background: Theme.accent; }
                                 TextEdit {
                                     height: 70px;
                                     text: row.text;
@@ -394,18 +501,18 @@ export component AppWindow inherits Window {
                             if row.kind == 9 : Text {
                                 horizontal-stretch: 1;
                                 text: row.text;
-                                color: #8a7f75;
+                                color: Theme.faint;
                                 wrap: word-wrap;
                             }
                             if row.kind == 10 : Rectangle {
                                 horizontal-stretch: 1;
                                 height: 24px;
-                                Rectangle { height: 1px; background: #cfc6bd; }
+                                Rectangle { height: 1px; background: Theme.line; }
                             }
                             if row.kind == 11 : Rectangle {
                                 horizontal-stretch: 1;
                                 height: 32px;
-                                if root.editable : Button {
+                                if root.editable : Btn {
                                     x: 0px;
                                     text: "+ Add item";
                                     clicked => { root.row-add-item(row.block); }
@@ -415,7 +522,7 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 text: row.text;
                                 font-size: 13px;
-                                color: #4a4038;
+                                color: Theme.text;
                                 wrap: word-wrap;
                             }
                         }
@@ -424,14 +531,14 @@ export component AppWindow inherits Window {
                 if root.editable : HorizontalLayout {
                     spacing: 6px;
                     alignment: start;
-                    Text { text: "Add:"; vertical-alignment: center; color: #6f655c; }
-                    Button { text: "Text"; clicked => { root.add-block(0); } }
-                    Button { text: "Bullets"; clicked => { root.add-block(1); } }
-                    Button { text: "Numbers"; clicked => { root.add-block(2); } }
-                    Button { text: "Checklist"; clicked => { root.add-block(3); } }
-                    Button { text: "Quote"; clicked => { root.add-block(4); } }
-                    Button { text: "Code"; clicked => { root.add-block(5); } }
-                    Button { text: "Divider"; clicked => { root.add-block(6); } }
+                    Text { text: "Add:"; vertical-alignment: center; color: Theme.muted; }
+                    Btn { text: "Text"; clicked => { root.add-block(0); } }
+                    Btn { text: "Bullets"; clicked => { root.add-block(1); } }
+                    Btn { text: "Numbers"; clicked => { root.add-block(2); } }
+                    Btn { text: "Checklist"; clicked => { root.add-block(3); } }
+                    Btn { text: "Quote"; clicked => { root.add-block(4); } }
+                    Btn { text: "Code"; clicked => { root.add-block(5); } }
+                    Btn { text: "Divider"; clicked => { root.add-block(6); } }
                 }
             }
         }

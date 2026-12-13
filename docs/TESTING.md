@@ -494,3 +494,11 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] The portable exe opens the Stackpad window without a console window.
 - [ ] The installer installs (no admin needed), adds a Start-menu entry, launches the app, and uninstalls cleanly.
 - [ ] Windows SmartScreen may warn because the files are unsigned; "Run anyway" works.
+
+## PC app theme and Settings
+
+- [ ] With Windows in dark mode and in light mode, the whole window (sidebar, note list, editor, buttons, text fields) uses one theme, with readable text everywhere.
+- [ ] Settings opens from the sidebar and closes with the same button; opening a note, a tab, New note or Sync with phone leaves Settings.
+- [ ] Light and Dark switch immediately and are still chosen after restarting the app.
+- [ ] Saving a computer name shows "Name saved"; after a restart the phone shows the new name. An empty name goes back to the computer's own name.
+- [ ] Open data folder opens the folder that holds the notes.

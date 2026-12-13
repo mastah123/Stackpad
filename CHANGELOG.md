@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- PC app Settings screen (sidebar button): Light or Dark look, the name shown on the phone (used after a restart), listening port and version, and a button that opens the data folder. Choices are kept in `settings.txt` in the data folder.
 - `Desktop release` workflow: on a `v*` tag it builds the Windows app and attaches a setup installer (Inno Setup) and a portable `.exe` to the GitHub release. The files are unsigned, so Windows SmartScreen may warn on first run. macOS and Linux are not packaged yet.
 - README has two separate download buttons at the top: one for the Android APK and one for PC (opens the Releases page).
 - Nested sub-lists: bullet, numbered, letter and checkbox lists can be indented up to four levels. The item you are editing shows indent and outdent buttons; Backspace at the start of a sub-item moves it back out. Numbers and letters restart under each parent. Indentation is kept in exports (PDF, image, text, Markdown) and previews; the task checklist card stays flat.
@@ -49,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Copy in selection mode now copies Markdown (lists, checklists, quotes, headings, cards keep their style). Pasting such Markdown into a text block turns it back into real blocks.
 
 ### Fixed
+- PC app colors: the window used fixed light colors while the text fields and buttons followed Windows dark mode, which gave white text on a light background. The whole window now uses one theme (Light by default, Dark in Settings) in the phone's sand and coral colors, with its own buttons.
 - Android build: duplicate BouncyCastle classes (`bcprov-jdk15to18` pulled in by the PDF library clashed with the sync certificate library). The old copies are excluded from `pdfbox-android`; check PDF import and export on a device.
 - Desktop build: the checklist title field used `font-weight`, which Slint's text field does not support; removed.
 - Link previews: the picture was not showing. The download now looks like a normal browser (so more sites answer), sends the page as referrer, asks again as the app when a site refuses a browser (Wikimedia does this), accepts pictures that servers label as generic files, and the card shows the picture at a fixed height.
