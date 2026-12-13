@@ -35,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Desktop batch 3a: `stackpad-sync` with the merge rules (newest wins, other copy kept as a version, deletions sync), clock-skew check and sync messages; the desktop database moves to version 2 (folder `updatedAt`, remembered deletions, organizing a note counts as an edit). Plan logic passes 11 local tests; database code and the two-device tests are verified by CI only. The Android side is not changed yet.
 - Desktop batch 2: `stackpad-store` (SQLite storage: save, list, search, tags, folders, trash, version history, backup snapshot and merge) and the phone's tag, search, trash, history and folder-name rules in `stackpad-core`. Also fixed batch 1, which was missing the divider block. Pure logic modules pass their tests locally (20); the database code is verified by CI only.
 - Desktop batch 1 (`desktop/`): Rust workspace with `stackpad-core` (note and block model, the phone's backup JSON, UTF-16 text offsets, safe media names) and golden tests, plus a Desktop GitHub Actions workflow that runs only for `desktop/` changes. Not compiled yet; CI will be the first build.
-- README download section lists Android (available) and desktop (planned, not built).
 - Added `docs/DESKTOP.md`, a design proposal for a Rust desktop app and Wi-Fi sync (not built), linked from the README and the roadmap.
 - README shows real screenshots. The roadmap is rewritten (the Home redesign and motion it listed are built); it now lists ideas taken from the known limitations.
 - Cleanup: removed 14 unused strings, 3 unused icons and 2 unused editor functions.
@@ -50,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Copy in selection mode now copies Markdown (lists, checklists, quotes, headings, cards keep their style). Pasting such Markdown into a text block turns it back into real blocks.
 
 ### Fixed
+- Android build: duplicate BouncyCastle classes (`bcprov-jdk15to18` pulled in by the PDF library clashed with the sync certificate library). The old copies are excluded from `pdfbox-android`; check PDF import and export on a device.
+- Desktop build: the checklist title field used `font-weight`, which Slint's text field does not support; removed.
 - Link previews: the picture was not showing. The download now looks like a normal browser (so more sites answer), sends the page as referrer, asks again as the app when a site refuses a browser (Wikimedia does this), accepts pictures that servers label as generic files, and the card shows the picture at a fixed height.
 - A long note title wraps onto more lines instead of hiding its last words.
 - Tapping below a card that has plain text under it puts the cursor at the start of that text, below the card (it used to jump to the end of the text).
