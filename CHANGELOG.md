@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.23.0] - 2026-12-03
 
 ### Added
+
+- README has two separate download buttons at the top: one for the Android APK and one for PC (opens the Releases page; no desktop installer is published yet).
 - Nested sub-lists: bullet, numbered, letter and checkbox lists can be indented up to four levels. The item you are editing shows indent and outdent buttons; Backspace at the start of a sub-item moves it back out. Numbers and letters restart under each parent. Indentation is kept in exports (PDF, image, text, Markdown) and previews; the task checklist card stays flat.
 - Strikethrough in the text options row (between underline and the end), kept in Markdown (`~~text~~`), previews, PDF and image exports.
 - Link previews: a link card shows the page's picture and fills in its title when empty, or shows the picture when the address is an image. The picture is downloaded once and saved with the note (and its backups). Needs internet only for that; the app now asks for the Internet permission. Only https is used (a plain http address is tried as https).
