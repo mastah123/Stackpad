@@ -1,15 +1,17 @@
 name: Desktop release
 
 # Builds the Windows files and attaches them to the GitHub release for a version tag.
-# Push a tag such as v2.23.0 (or start it by hand and give the tag). Nothing runs otherwise.
+# Push a tag such as desktop-v2.23.0 (or start it by hand and give the tag). Nothing runs otherwise.
+# The release is not marked "Latest", so the README's Android button (releases/latest) keeps
+# pointing at the Android release.
 on:
   push:
     tags:
-      - "v*"
+      - "desktop-v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to attach the files to, for example v2.23.0"
+        description: "Release tag to attach the files to, for example desktop-v2.23.0"
         required: true
 
 permissions:
@@ -33,7 +35,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          version="${TAG#v}"
+          version="${TAG#desktop-v}"
           crate=$(grep -m1 '^version' desktop/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
           echo "tag version: $version, desktop version: $crate"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -60,3 +62,4 @@ jobs:
         with:
           tag_name: ${{ env.TAG }}
           files: dist/*.exe
+          make_latest: false

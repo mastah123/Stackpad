@@ -488,8 +488,9 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Headings: in a text block with Heading 1, 2 and 3 lines, the lines do not overlap and the caret sits on the line you tapped (not on the line above), at every text size (Small, Medium, Large). Typing, selecting and the handle behave the same in heading lines as in body lines.
 - [ ] New logo: the launcher icon shows the S of blocks on a sand background in square, round and themed (monochrome) shapes without clipping; the reminder notification's small icon is the S in one color; the widget and the side menu show the same logo.
 
-## Windows release files (after pushing a version tag)
+## Windows release files (after pushing a `desktop-v` tag)
 
+- [ ] The Download APK button still opens the Android release (the desktop release is not marked Latest).
 - [ ] The `Desktop release` workflow finishes green and the release lists `...-windows-setup.exe` and `...-windows-portable.exe`.
 - [ ] The portable exe opens the Stackpad window without a console window.
 - [ ] The installer installs (no admin needed), adds a Start-menu entry, launches the app, and uninstalls cleanly.
