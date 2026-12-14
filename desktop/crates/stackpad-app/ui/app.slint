@@ -100,7 +100,9 @@ component Btn inherits Rectangle {
         vertical-alignment: center;
     }
     area := TouchArea {
-        clicked => { root.clicked(); }
+        clicked => {
+            if (root.enabled) { root.clicked(); }
+        }
     }
 }
 
@@ -137,9 +139,7 @@ component Tile inherits Rectangle {
         }
     }
     area := TouchArea {
-        clicked => {
-            if (root.enabled) { root.clicked(); }
-        }
+        clicked => { root.clicked(); }
     }
 }
 
