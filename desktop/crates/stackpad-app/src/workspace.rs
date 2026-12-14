@@ -2,8 +2,9 @@
 //! (in-memory) database.
 
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
-use stackpad_core::Note;
+use stackpad_core::{Block, Note};
 use stackpad_store::Store;
 
 use crate::editor;
@@ -27,6 +28,26 @@ pub enum Flush {
     Failed,
 }
 
+/// Edits closer together than this share one undo step (typing is one step per second).
+const UNDO_GAP: Duration = Duration::from_millis(1000);
+const UNDO_LIMIT: usize = 100;
+
+/// What undo and redo bring back: the title and the blocks.
+#[derive(Clone, PartialEq)]
+struct Snapshot {
+    title: String,
+    blocks: Vec<Block>,
+}
+
+impl Snapshot {
+    fn of(note: &Note) -> Snapshot {
+        Snapshot {
+            title: note.title.clone(),
+            blocks: note.blocks.clone(),
+        }
+    }
+}
+
 pub struct Workspace {
     store: Arc<Mutex<Store>>,
     current: Option<Note>,
@@ -34,6 +55,9 @@ pub struct Workspace {
     /// (0 for a note that was never saved).
     base: i64,
     dirty: bool,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
+    last_step: Option<Instant>,
 }
 
 impl Workspace {
@@ -43,7 +67,57 @@ impl Workspace {
             current: None,
             base: 0,
             dirty: false,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            last_step: None,
         }
+    }
+
+    fn forget_history(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+        self.last_step = None;
+    }
+
+    pub fn can_undo(&self) -> bool {
+        self.editable() && !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        self.editable() && !self.redo.is_empty()
+    }
+
+    /// Goes back one step. False when there is nothing to undo.
+    pub fn undo(&mut self) -> bool {
+        self.travel(true)
+    }
+
+    /// Goes forward again after an undo.
+    pub fn redo(&mut self) -> bool {
+        self.travel(false)
+    }
+
+    fn travel(&mut self, backwards: bool) -> bool {
+        if !self.editable() {
+            return false;
+        }
+        let Some(note) = self.current.as_mut() else {
+            return false;
+        };
+        let (from, to) = if backwards {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        let Some(target) = from.pop() else {
+            return false;
+        };
+        to.push(Snapshot::of(note));
+        note.title = target.title;
+        note.blocks = target.blocks;
+        self.dirty = true;
+        self.last_step = None;
+        true
     }
 
     pub fn note(&self) -> Option<&Note> {
@@ -68,6 +142,7 @@ impl Workspace {
         self.current = locked(&self.store).note(id).ok().flatten();
         self.base = self.current.as_ref().map_or(0, |note| note.updated_at);
         self.dirty = false;
+        self.forget_history();
         flushed
     }
 
@@ -77,6 +152,7 @@ impl Workspace {
         self.current = Some(editor::new_note(id, block_id, now));
         self.base = 0;
         self.dirty = false;
+        self.forget_history();
         flushed
     }
 
@@ -85,18 +161,42 @@ impl Workspace {
         self.current = None;
         self.base = 0;
         self.dirty = false;
+        self.forget_history();
         flushed
     }
 
     /// Changes the open note (ignored when it is not editable) and marks it for saving.
     pub fn edit(&mut self, change: impl FnOnce(&mut Note)) {
+        self.edit_step(false, change);
+    }
+
+    /// Like [`Workspace::edit`]. With `own_step` the change is always its own undo step (adding,
+    /// moving or deleting a block); otherwise edits within one second share a step.
+    pub fn edit_step(&mut self, own_step: bool, change: impl FnOnce(&mut Note)) {
         if !self.editable() {
             return;
         }
         if let Some(note) = self.current.as_mut() {
+            let due = own_step || self.last_step.is_none_or(|at| at.elapsed() >= UNDO_GAP);
+            if due {
+                self.undo.push(Snapshot::of(note));
+                if self.undo.len() > UNDO_LIMIT {
+                    self.undo.remove(0);
+                }
+                self.redo.clear();
+            }
+            self.last_step = Some(Instant::now());
             change(note);
             self.dirty = true;
         }
+    }
+
+    /// Replaces the title and blocks (restoring an earlier version) as one undo step.
+    pub fn replace_content(&mut self, title: String, blocks: Vec<Block>) {
+        self.edit_step(true, |note| {
+            note.title = title;
+            note.blocks = blocks;
+        });
     }
 
     pub fn flush(&mut self, now: i64) -> Flush {
@@ -115,6 +215,7 @@ impl Workspace {
                     self.base = stored.as_ref().map_or(0, |s| s.updated_at);
                     self.current = stored;
                     self.dirty = false;
+                    self.forget_history();
                     return Flush::Conflict;
                 }
                 Err(_) => return Flush::Failed,
@@ -140,6 +241,7 @@ impl Workspace {
             if stored.is_some() || self.base != 0 {
                 self.base = stored.as_ref().map_or(0, |n| n.updated_at);
                 self.current = stored;
+                self.forget_history();
             }
         }
     }
@@ -175,6 +277,47 @@ mod tests {
 
     fn type_text(ws: &mut Workspace, text: &str) {
         ws.edit(|note| editor::set_text(note, 0, 0, text));
+    }
+
+    #[test]
+    fn undo_and_redo_walk_through_steps() {
+        let (_store, mut ws) = setup();
+        ws.start_new("n".into(), "b".into(), 1);
+        ws.edit_step(true, |note| editor::set_text(note, 0, 0, "one"));
+        ws.edit_step(true, |note| editor::set_text(note, 0, 0, "two"));
+        assert!(ws.can_undo() && !ws.can_redo());
+        assert!(ws.undo());
+        assert_eq!(editor::rows(ws.note().unwrap())[0].text, "one");
+        assert!(ws.can_redo());
+        assert!(ws.redo());
+        assert_eq!(editor::rows(ws.note().unwrap())[0].text, "two");
+        assert!(ws.undo() && ws.undo());
+        assert_eq!(editor::rows(ws.note().unwrap())[0].text, "");
+        assert!(!ws.undo());
+    }
+
+    #[test]
+    fn typing_close_together_is_one_step_and_a_new_edit_clears_redo() {
+        let (_store, mut ws) = setup();
+        ws.start_new("n".into(), "b".into(), 1);
+        type_text(&mut ws, "a");
+        type_text(&mut ws, "ab");
+        type_text(&mut ws, "abc");
+        assert!(ws.undo());
+        assert_eq!(editor::rows(ws.note().unwrap())[0].text, "");
+        assert!(!ws.can_undo());
+        assert!(ws.can_redo());
+        type_text(&mut ws, "x");
+        assert!(!ws.can_redo());
+    }
+
+    #[test]
+    fn opening_another_note_forgets_the_steps() {
+        let (_store, mut ws) = setup();
+        ws.start_new("a".into(), "b".into(), 1);
+        type_text(&mut ws, "text");
+        ws.start_new("c".into(), "d".into(), 2);
+        assert!(!ws.can_undo());
     }
 
     #[test]

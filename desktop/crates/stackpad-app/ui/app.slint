@@ -6,6 +6,13 @@ export struct NoteRow {
     preview: string,
     date: string,
     pinned: bool,
+    color: int,
+}
+
+export struct HistoryRow {
+    index: int,
+    date: string,
+    summary: string,
 }
 
 export struct EditRow {
@@ -44,12 +51,43 @@ global Theme {
     out property <color> accent: #c8553d;
 }
 
+global NoteColors {
+    pure function accent(index: int) -> color {
+        return index == 1 ? #E8736A : index == 2 ? #F2A25C : index == 3 ? #F0C94D : index == 4 ? #6DB36B
+            : index == 5 ? #4DB6AC : index == 6 ? #5B8DEF : index == 7 ? #8B6FE0 : index == 8 ? #E877A8 : transparent;
+    }
+}
+
+component Swatch inherits Rectangle {
+    in property <int> index;
+    in property <bool> active;
+    callback clicked();
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.index == 0 ? Theme.control : NoteColors.accent(root.index);
+    border-width: root.active ? 3px : 1px;
+    border-color: root.active ? Theme.text : Theme.line;
+    Text {
+        text: root.index == 0 ? "∅" : "";
+        color: Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 component Btn inherits Rectangle {
+    in property <bool> enabled: true;
     in property <string> text;
     in property <bool> primary;
     callback clicked();
     preferred-width: label.preferred-width + 28px;
     height: 34px;
+    opacity: root.enabled ? 1.0 : 0.4;
     border-radius: 8px;
     border-width: root.primary ? 0px : 1px;
     border-color: Theme.line;
@@ -99,7 +137,9 @@ component Tile inherits Rectangle {
         }
     }
     area := TouchArea {
-        clicked => { root.clicked(); }
+        clicked => {
+            if (root.enabled) { root.clicked(); }
+        }
     }
 }
 
@@ -213,6 +253,14 @@ export component AppWindow inherits Window {
     in property <[string]> filter-names;
     in property <string> note-title;
     in property <string> note-tags;
+    in property <int> note-color;
+    in property <bool> note-locked;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <[HistoryRow]> history-rows;
+    in-out property <bool> history-open;
+    in-out property <string> folder-rename;
+    in-out property <bool> confirm-folder-delete;
     in property <string> note-created;
     in property <string> note-edited;
     in property <bool> has-note;
@@ -245,6 +293,16 @@ export component AppWindow inherits Window {
     in-out property <bool> confirm-delete;
     in-out property <string> new-folder;
 
+    callback copy-note();
+    callback export-note(bool);
+    callback duplicate-note();
+    callback set-color(int);
+    callback open-history();
+    callback restore-version(int);
+    callback rename-folder(string);
+    callback delete-folder();
+    callback undo();
+    callback redo();
     callback theme-changed(bool);
     callback rename-device(string);
     callback open-data-folder();
@@ -341,6 +399,8 @@ export component AppWindow inherits Window {
                                 clicked => {
                                     root.go(0);
                                     root.filter-index = i;
+                                    root.confirm-folder-delete = false;
+                                    root.folder-rename = name;
                                     root.filter-changed();
                                 }
                             }
@@ -353,6 +413,30 @@ export component AppWindow inherits Window {
                                 accepted(text) => { root.create-folder(text); }
                             }
                             Btn { text: "Add"; clicked => { root.create-folder(root.new-folder); } }
+                        }
+                        if root.side-tab == 1 && root.filter-index >= 2 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: "Selected folder"; color: Theme.muted; font-size: 12px; }
+                            LineEdit {
+                                text <=> root.folder-rename;
+                                accepted(text) => { root.rename-folder(text); }
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Btn { text: "Rename"; clicked => { root.rename-folder(root.folder-rename); } }
+                                Btn {
+                                    text: root.confirm-folder-delete ? "Click again" : "Delete folder";
+                                    clicked => {
+                                        if (root.confirm-folder-delete) {
+                                            root.confirm-folder-delete = false;
+                                            root.delete-folder();
+                                        } else {
+                                            root.confirm-folder-delete = true;
+                                        }
+                                    }
+                                }
+                            }
+                            Text { text: "Notes in a deleted folder are kept, without a folder."; color: Theme.faint; font-size: 11px; wrap: word-wrap; }
                         }
                         if root.side-tab == 2 : Text { text: "Tags"; color: Theme.muted; font-size: 12px; }
                         if root.side-tab == 2 && root.tag-rows.length == 0 : Text {
@@ -435,8 +519,15 @@ export component AppWindow inherits Window {
                             height: 64px;
                             border-radius: 8px;
                             background: row.id == root.selected-id ? Theme.selected : transparent;
+                            Rectangle {
+                                x: 0px;
+                                width: 4px;
+                                border-radius: 2px;
+                                background: NoteColors.accent(row.color);
+                            }
                             VerticalLayout {
                                 padding: 8px;
+                                padding-left: 12px;
                                 spacing: 2px;
                                 Text {
                                     text: (row.pinned ? "📌 " : "") + (row.title == "" ? "Untitled" : row.title);
@@ -559,11 +650,40 @@ export component AppWindow inherits Window {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            if !root.settings-open && !root.sync-open && root.has-note : HorizontalLayout {
+            if !root.settings-open && !root.sync-open && root.has-note && root.history-open : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 10px;
+                    alignment: start;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: "History"; font-size: 22px; font-weight: 700; color: Theme.text; horizontal-stretch: 1; }
+                        Btn { text: "Back to note"; clicked => { root.history-open = false; } }
+                    }
+                    Text { text: "Restoring keeps today's version in the history, so you can come back to it."; color: Theme.muted; wrap: word-wrap; }
+                    if root.history-rows.length == 0 : Text { text: "No earlier versions yet."; color: Theme.faint; }
+                    for entry in root.history-rows : HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: entry.date; font-weight: 600; color: Theme.text; }
+                            Text { text: entry.summary; color: Theme.muted; font-size: 12px; overflow: elide; }
+                        }
+                        Btn { text: "Restore"; enabled: root.editable; clicked => { root.restore-version(entry.index); } }
+                    }
+                }
+            }
+            if !root.settings-open && !root.sync-open && root.has-note && !root.history-open : HorizontalLayout {
               VerticalLayout {
                 horizontal-stretch: 1;
                 padding: 16px;
                 spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Btn { text: "Undo"; enabled: root.can-undo; clicked => { root.undo(); } }
+                    Btn { text: "Redo"; enabled: root.can-redo; clicked => { root.redo(); } }
+                }
                 LineEdit {
                     placeholder-text: "Title";
                     text: root.note-title;
@@ -739,6 +859,17 @@ export component AppWindow inherits Window {
                             selected(value) => { root.folder-selected(); }
                         }
                         Rectangle { height: 1px; background: Theme.line; }
+                        Text { text: "Color"; color: Theme.muted; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            for i in [0, 1, 2, 3, 4, 5, 6, 7, 8] : Swatch {
+                                index: i;
+                                active: root.note-color == i;
+                                clicked => { if (!root.trashed) { root.set-color(i); } }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
                         if root.trashed : HorizontalLayout {
                             spacing: 8px;
                             Tile { glyph: "↩"; label: "Restore"; clicked => { root.restore(); } }
@@ -755,13 +886,33 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
-                            Rectangle { }
+                            Rectangle { horizontal-stretch: 1; }
                         }
                         if !root.trashed : HorizontalLayout {
                             spacing: 8px;
                             Tile { glyph: "📌"; label: root.pinned ? "Unpin" : "Pin"; clicked => { root.toggle-pin(); } }
                             Tile { glyph: "🗃"; label: root.archived ? "Unarchive" : "Archive"; clicked => { root.toggle-archive(); } }
+                            if !root.note-locked : Tile { glyph: "🕘"; label: "History"; clicked => { root.open-history(); } }
+                            if root.note-locked : Rectangle { horizontal-stretch: 1; }
+                        }
+                        if !root.note-locked : HorizontalLayout {
+                            spacing: 8px;
+                            Tile { glyph: "⧉"; label: "Copy"; clicked => { root.copy-note(); } }
+                            Tile { glyph: "⇪"; label: "Export (.md)"; clicked => { root.export-note(true); } }
+                            Tile { glyph: "⇪"; label: "Export text"; clicked => { root.export-note(false); } }
+                        }
+                        if !root.trashed : HorizontalLayout {
+                            spacing: 8px;
+                            if !root.note-locked : Tile { glyph: "⊕"; label: "Duplicate"; clicked => { root.duplicate-note(); } }
+                            if root.note-locked : Rectangle { horizontal-stretch: 1; }
                             Tile { glyph: "🗑"; label: "Move to trash"; danger: true; clicked => { root.trash(); } }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        if root.note-locked : Text {
+                            text: "This note is locked. Unlock it on your phone to copy, export or duplicate it here.";
+                            color: Theme.faint;
+                            font-size: 12px;
+                            wrap: word-wrap;
                         }
                     }
                 }

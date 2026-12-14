@@ -17,6 +17,12 @@ pub fn date(millis: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
+/// `2026-12-09 14:05` (UTC) for a time in milliseconds since 1970.
+pub fn date_time(millis: i64) -> String {
+    let minutes = millis.rem_euclid(86_400_000) / 60_000;
+    format!("{} {:02}:{:02}", date(millis), minutes / 60, minutes % 60)
+}
+
 /// `1:05` for a length in milliseconds.
 pub fn duration(millis: i64) -> String {
     let seconds = millis.max(0) / 1000;
@@ -33,6 +39,15 @@ mod tests {
         assert_eq!(date(1_796_000_000_000), "2026-11-30");
         assert_eq!(date(951_782_400_000), "2000-02-29");
         assert_eq!(date(-86_400_000), "1969-12-31");
+    }
+
+    #[test]
+    fn dates_with_time() {
+        assert_eq!(date_time(0), "1970-01-01 00:00");
+        assert_eq!(
+            date_time(951_782_400_000 + 14 * 3_600_000 + 5 * 60_000),
+            "2000-02-29 14:05"
+        );
     }
 
     #[test]

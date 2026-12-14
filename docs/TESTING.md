@@ -519,3 +519,13 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Tags: lists tags with counts; choosing one filters the list; All notes clears the filter.
 - [ ] The moon/sun button switches Light and Dark and is remembered; the gear opens and closes Settings.
 - [ ] Sync with phone is reachable from Settings.
+
+## PC note menu actions, folders and undo
+
+- [ ] Color: choosing a color shows a colored bar on the note in the list and the same color on the phone after a sync; the empty circle removes it.
+- [ ] History: lists earlier versions newest first; Restore brings back that text, and the text from before is in the list afterwards; Back to note returns.
+- [ ] Copy: paste in another app gives the note as Markdown. Export (.md) and Export text write files under `exports` in the data folder and show the path; exporting twice does not overwrite.
+- [ ] Duplicate opens a copy named "<title> (copy)" that is not pinned, archived or locked; the original is unchanged.
+- [ ] Locked note: Copy, Export, History and Duplicate are hidden and a notice is shown.
+- [ ] Folders tab: select a folder, Rename it (list re-sorts, still selected), Delete folder (second click confirms); its notes stay without a folder, and the phone gets the change after a sync.
+- [ ] Undo/Redo: typing then Undo removes the last second of typing; deleting a block can be undone and redone; both buttons are dimmed when nothing is left; opening another note resets them.

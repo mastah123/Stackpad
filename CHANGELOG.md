@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- PC note menu actions: Color (the phone's eight colors, shown as a bar in the list), History (earlier versions with Restore; today's text is kept so a restore can be taken back), Copy (the note as Markdown to the clipboard), Export (.md) and Export text (saved in the `exports` folder inside the data folder; names are never overwritten), and Duplicate (a copy with new ids, opened for editing). Locked notes only show a notice. Exports keep headings, lists, checklists, tables, links, quotes and code; bold and italic are not written.
+- PC folders: the Folders tab can rename and delete the selected folder (its notes are kept, without a folder).
+- PC Undo and Redo buttons above the note: typing within one second is one step, adding, moving or deleting a block and restoring a version are their own steps, up to 100 steps, forgotten when another note opens.
 - PC app navigation like the phone's drawer: logo, name and Settings gear on top; All notes, Pinned, Archive and Trash with counts; a bottom bar with Home, Folders and Tags (click a folder or a tag to filter) and a moon/sun button for the theme. The note list moved to its own column with the title of what it shows. Sync with phone is opened from Settings. Reminders are not shown because the PC app has none.
 - PC app note menu: a permanent panel on the right of the open note, laid out like the phone's note menu: title, Created at and Last edited at, tags, folder, and tiles for Pin, Archive and Move to trash (Restore and Delete forever in the trash). Phone items that do not exist on the PC yet (Lock, History, Copy, Share, Export, Duplicate, Add to home, Select blocks, color) are not shown.
 - PC app icon: the Stackpad logo (sand tile, coral block) on stackpad.exe, the window, the installer and shortcuts.

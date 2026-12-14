@@ -3,6 +3,7 @@
 
 mod editor;
 mod format;
+mod menu;
 mod paths;
 mod qr_image;
 mod settings;
@@ -36,6 +37,7 @@ fn now_ms() -> i64 {
 
 fn row(summary: &NoteSummary) -> NoteRow {
     NoteRow {
+        color: summary.color,
         id: summary.id.clone().into(),
         title: summary.title.clone().into(),
         preview: if summary.locked {
@@ -50,14 +52,14 @@ fn row(summary: &NoteSummary) -> NoteRow {
 
 /// Everything the window callbacks share.
 #[derive(Clone)]
-struct Ctx {
-    store: Arc<Mutex<Store>>,
-    ws: Rc<RefCell<Workspace>>,
-    folders: Rc<RefCell<Vec<Folder>>>,
+pub(crate) struct Ctx {
+    pub(crate) store: Arc<Mutex<Store>>,
+    pub(crate) ws: Rc<RefCell<Workspace>>,
+    pub(crate) folders: Rc<RefCell<Vec<Folder>>>,
 }
 
 impl Ctx {
-    fn refresh_folders(&self, ui: &AppWindow) {
+    pub(crate) fn refresh_folders(&self, ui: &AppWindow) {
         let list = locked(&self.store).folders().unwrap_or_default();
         let names = |first: &[&str]| {
             let all: Vec<SharedString> = first
@@ -73,7 +75,7 @@ impl Ctx {
     }
 
     /// Fills the list of notes from the current tab, filter and search text.
-    fn refresh_notes(&self, ui: &AppWindow) {
+    pub(crate) fn refresh_notes(&self, ui: &AppWindow) {
         let query = ui.get_query();
         let found = {
             let store = locked(&self.store);
@@ -114,7 +116,7 @@ impl Ctx {
     }
 
     /// Numbers and tag list shown in the navigation.
-    fn refresh_counts(&self, ui: &AppWindow) {
+    pub(crate) fn refresh_counts(&self, ui: &AppWindow) {
         let store = locked(&self.store);
         let active = store.active_notes().unwrap_or_default();
         ui.set_count_all(active.len() as i32);
@@ -133,7 +135,7 @@ impl Ctx {
         ui.set_tag_rows(ModelRc::new(VecModel::from(tags)));
     }
 
-    fn show_rows(&self, ui: &AppWindow) {
+    pub(crate) fn show_rows(&self, ui: &AppWindow) {
         let ws = self.ws.borrow();
         let rows: Vec<EditRow> = ws
             .note()
@@ -155,8 +157,9 @@ impl Ctx {
     }
 
     /// Shows the open note (or the empty state) completely.
-    fn show_note(&self, ui: &AppWindow) {
+    pub(crate) fn show_note(&self, ui: &AppWindow) {
         ui.set_confirm_delete(false);
+        ui.set_history_open(false);
         {
             let ws = self.ws.borrow();
             match ws.note() {
@@ -166,6 +169,8 @@ impl Ctx {
                     ui.set_note_title(note.title.clone().into());
                     ui.set_note_tags(note.tags.join(", ").into());
                     ui.set_pinned(note.pinned);
+                    ui.set_note_color(note.color);
+                    ui.set_note_locked(note.locked);
                     ui.set_archived(note.archived);
                     ui.set_trashed(note.is_trashed());
                     ui.set_selected_id(note.id.clone().into());
@@ -184,10 +189,11 @@ impl Ctx {
             }
         }
         self.show_rows(ui);
+        self.show_undo(ui);
     }
 
     /// Tells the user when a save did not go as planned and keeps the list current.
-    fn after_flush(&self, ui: &AppWindow, flush: Flush) {
+    pub(crate) fn after_flush(&self, ui: &AppWindow, flush: Flush) {
         match flush {
             Flush::Saved => self.refresh_notes(ui),
             Flush::Conflict => {
@@ -202,16 +208,24 @@ impl Ctx {
         }
     }
 
+    /// Enables or disables the Undo and Redo buttons.
+    pub(crate) fn show_undo(&self, ui: &AppWindow) {
+        let ws = self.ws.borrow();
+        ui.set_can_undo(ws.can_undo());
+        ui.set_can_redo(ws.can_redo());
+    }
+
     /// Changes the open note; `rebuild` redraws the rows (not while the user is typing).
-    fn edit(&self, ui: &AppWindow, rebuild: bool, change: impl FnOnce(&mut Note)) {
-        self.ws.borrow_mut().edit(change);
+    pub(crate) fn edit(&self, ui: &AppWindow, rebuild: bool, change: impl FnOnce(&mut Note)) {
+        self.ws.borrow_mut().edit_step(rebuild, change);
+        self.show_undo(ui);
         if rebuild {
             self.show_rows(ui);
         }
     }
 
     /// An organizing change saved straight to the database, then the note is shown again.
-    fn organize(
+    pub(crate) fn organize(
         &self,
         ui: &AppWindow,
         change: impl FnOnce(&mut Store, &str, i64) -> Result<(), stackpad_store::Error>,
@@ -286,6 +300,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     ctx.refresh_notes(&ui);
     refresh_paired(&ui, &host.peers);
     ui.set_status(format!("Listening on port {port}.").into());
+
+    menu::install(&ui, &ctx, dir.clone());
 
     // --- settings ---
     ui.set_dark_mode(settings.borrow().dark);

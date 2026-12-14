@@ -6,6 +6,8 @@
 
 pub mod backup;
 pub mod block;
+pub mod duplicate;
+pub mod export;
 pub mod folder_name;
 pub mod history;
 pub mod note;
