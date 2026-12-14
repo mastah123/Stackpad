@@ -45,7 +45,9 @@ on the device: there is no account, no cloud sync and no analytics.
 Open the APK on your phone. Android may ask you to allow installs from your browser or file manager the first time.
 Builds from every commit are also available as workflow artifacts under [Actions](https://github.com/mastah123/stackpad/actions).
 
-The PC button opens the desktop releases (tags named `desktop-v<version>`), where the Windows files (`Stackpad-<version>-windows-setup.exe` and
+The APK button opens the latest Android release. Android releases are published from `v<version>` tags and include a signed APK.
+The PC button opens the separate desktop releases (tags named `desktop-v<version>`), where the Windows files
+(`Stackpad-<version>-windows-setup.exe` and
 `Stackpad-<version>-windows-portable.exe`) appear once the release workflow has run for a tag. The PC app syncs with the
 phone over Wi-Fi by scanning a QR code.
 
@@ -164,7 +166,7 @@ The app version lives in `gradle.properties` (`VERSION_NAME`, `VERSION_CODE`).
 
 ### CI and releases
 
-`.github/workflows/android.yml` runs on every push and pull request to `master`. It runs the unit tests, builds a debug APK, and uploads it as a workflow artifact. When the signing secrets exist, it also builds a signed release APK and AAB.
+`.github/workflows/android.yml` runs on every push and pull request to `master`. It runs the unit tests, builds a debug APK, and uploads it as a workflow artifact. When the signing secrets exist, it also builds a signed release APK and AAB. `.github/workflows/android-release.yml` publishes a signed APK to the Android release when a `v<version>` tag matching `VERSION_NAME` is pushed. Desktop releases use separate `desktop-v<version>` tags and do not replace the latest Android release.
 
 To enable signed builds, add four repository secrets. Step-by-step instructions are in [docs/SIGNING.md](docs/SIGNING.md). No secret is ever stored in the repository.
 

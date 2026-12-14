@@ -42,12 +42,14 @@ Delete `keystore.b64` afterwards. Never commit it.
 
 ## 4. How it works
 
-- `.github/workflows/android.yml` decodes `ANDROID_KEYSTORE_BASE64` into a temporary file on the runner.
+- `.github/workflows/android.yml` and `.github/workflows/android-release.yml` decode `ANDROID_KEYSTORE_BASE64` into a temporary file on the runner.
 - It passes the file path and passwords to Gradle as environment variables.
 - `app/build.gradle.kts` reads them and signs the `release` build type only when they are present.
 - The keystore file is deleted at the end of the run.
 
 Without the secrets (for example on pull requests from forks), the workflow still runs the tests and builds the debug APK, and skips the release steps.
+
+Push a version tag such as `v2.23.1` matching `VERSION_NAME` to publish a signed APK to the Android GitHub release. The release workflow requires all four secrets and fails rather than publishing an unsigned APK. Desktop releases use separate `desktop-v<version>` tags.
 
 ## Using the signed build
 
