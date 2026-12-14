@@ -215,7 +215,10 @@ impl Workspace {
                     self.base = stored.as_ref().map_or(0, |s| s.updated_at);
                     self.current = stored;
                     self.dirty = false;
-                    self.forget_history();
+                    // Fields one by one: `store` still borrows `self.store`.
+                    self.undo.clear();
+                    self.redo.clear();
+                    self.last_step = None;
                     return Flush::Conflict;
                 }
                 Err(_) => return Flush::Failed,

@@ -52,7 +52,7 @@ global Theme {
 }
 
 global NoteColors {
-    pure function accent(index: int) -> color {
+    public pure function accent(index: int) -> color {
         return index == 1 ? #E8736A : index == 2 ? #F2A25C : index == 3 ? #F0C94D : index == 4 ? #6DB36B
             : index == 5 ? #4DB6AC : index == 6 ? #5B8DEF : index == 7 ? #8B6FE0 : index == 8 ? #E877A8 : transparent;
     }
