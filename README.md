@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/mastah123/stackpad/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-4F46E5?style=for-the-badge&logo=android&logoColor=white"></a>
-  <a href="https://github.com/mastah123/stackpad/releases?q=desktop"><img alt="Download for PC" src="https://img.shields.io/badge/Download-PC-0F766E?style=for-the-badge&logo=windows&logoColor=white"></a>
+  <a href="https://github.com/mastah123/stackpad/releases?q=Stackpad+PC"><img alt="Download for PC" src="https://img.shields.io/badge/Download-PC-0F766E?style=for-the-badge&logo=windows&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -40,12 +40,12 @@ on the device: there is no account, no cloud sync and no analytics.
 | Platform | Status | Get it |
 | --- | --- | --- |
 | **Android** 8.0 or newer | Available | [Download the APK](https://github.com/mastah123/stackpad/releases/latest) |
-| **Windows, macOS, Linux** | Windows installer and portable exe are built when a `desktop-v` tag is pushed; macOS and Linux not packaged yet | [Desktop releases](https://github.com/mastah123/stackpad/releases?q=desktop) · [Desktop notes](docs/DESKTOP.md) |
+| **Windows, macOS, Linux** | Windows installer and portable exe are built when a `desktop-v` tag is pushed; macOS and Linux not packaged yet | [PC releases](https://github.com/mastah123/stackpad/releases?q=Stackpad+PC) · [Desktop notes](docs/DESKTOP.md) |
 
 Open the APK on your phone. Android may ask you to allow installs from your browser or file manager the first time.
 Builds from every commit are also available as workflow artifacts under [Actions](https://github.com/mastah123/stackpad/actions).
 
-The PC button opens the desktop releases (tags named `desktop-v<version>`), where the Windows files (`Stackpad-<version>-windows-setup.exe` and
+The PC button opens the PC releases (titled `Stackpad PC <version>`, tags named `desktop-v<version>`), where the Windows files (`Stackpad-<version>-windows-setup.exe` and
 `Stackpad-<version>-windows-portable.exe`) appear once the release workflow has run for a tag. The PC app syncs with the
 phone over Wi-Fi by scanning a QR code.
 
