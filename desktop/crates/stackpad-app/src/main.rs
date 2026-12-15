@@ -38,6 +38,13 @@ fn now_ms() -> i64 {
 fn row(summary: &NoteSummary) -> NoteRow {
     NoteRow {
         color: summary.color,
+        tags: summary
+            .tags
+            .iter()
+            .map(|t| format!("#{t}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+            .into(),
         id: summary.id.clone().into(),
         title: summary.title.clone().into(),
         preview: if summary.locked {
@@ -411,6 +418,17 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let flush = ctx.ws.borrow_mut().open(&id, now_ms());
                 ctx.after_flush(&ui, flush);
                 ctx.show_note(&ui);
+            }
+        }
+    });
+    ui.on_close_note({
+        let (weak, ctx) = (ui.as_weak(), ctx.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                let flush = ctx.ws.borrow_mut().close(now_ms());
+                ctx.after_flush(&ui, flush);
+                ctx.show_note(&ui);
+                ctx.refresh_notes(&ui);
             }
         }
     });

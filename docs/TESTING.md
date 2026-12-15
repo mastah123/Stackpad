@@ -529,3 +529,11 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Locked note: Copy, Export, History and Duplicate are hidden and a notice is shown.
 - [ ] Folders tab: select a folder, Rename it (list re-sorts, still selected), Delete folder (second click confirms); its notes stay without a folder, and the phone gets the change after a sync.
 - [ ] Undo/Redo: typing then Undo removes the last second of typing; deleting a block can be undone and redone; both buttons are dimmed when nothing is left; opening another note resets them.
+
+## PC list and editor layout
+
+- [ ] "+ New note" sits above All notes in the navigation and opens a new note.
+- [ ] With no notes at all the area shows the welcome and an Add note button that opens a new note; empty Archive, Trash or a search show a short "No notes" text instead.
+- [ ] Notes appear as two columns of cards with date, title, preview, tags, a pin for pinned notes and a tint for colored notes; clicking a card opens it.
+- [ ] The editor fills the area, ← Back returns to the list (changes saved, list updated), and blocks have no Up/Down buttons.
+- [ ] Search sits above the cards and filters them; the status line stays at the bottom.

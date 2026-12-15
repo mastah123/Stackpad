@@ -7,6 +7,7 @@ export struct NoteRow {
     date: string,
     pinned: bool,
     color: int,
+    tags: string,
 }
 
 export struct HistoryRow {
@@ -226,7 +227,7 @@ export component AppWindow inherits Window {
     icon: @image-url("../assets/icon.png");
     preferred-width: 1360px;
     preferred-height: 700px;
-    min-width: 1160px;
+    min-width: 1000px;
     min-height: 520px;
     background: Theme.bg;
     default-font-size: 14px;
@@ -293,6 +294,7 @@ export component AppWindow inherits Window {
     in-out property <bool> confirm-delete;
     in-out property <string> new-folder;
 
+    callback close-note();
     callback copy-note();
     callback export-note(bool);
     callback duplicate-note();
@@ -361,6 +363,12 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         spacing: 4px;
                         alignment: start;
+                        Btn {
+                            text: "+ New note";
+                            primary: true;
+                            height: 40px;
+                            clicked => { root.settings-open = false; root.new-note(); }
+                        }
                         if root.side-tab == 0 : NavItem {
                             icon: @image-url("../assets/icons/notes.png");
                             label: "All notes";
@@ -478,92 +486,11 @@ export component AppWindow inherits Window {
             }
         }
 
-        // Middle: the list of notes.
-        Rectangle {
-            width: 300px;
-            background: Theme.bg;
-            VerticalLayout {
-                padding: 12px;
-                spacing: 8px;
-                Text {
-                    text: root.view == 1 ? "Archive"
-                        : root.view == 2 ? "Trash"
-                        : root.view == 3 ? "Pinned"
-                        : root.tag-filter != "" ? "#" + root.tag-filter
-                        : root.filter-index > 0 ? root.filter-names[root.filter-index]
-                        : "All notes";
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: Theme.text;
-                    overflow: elide;
-                }
-                Btn {
-                    text: "New note";
-                    primary: true;
-                    clicked => { root.settings-open = false; root.new-note(); }
-                }
-                LineEdit {
-                    placeholder-text: "Search notes";
-                    text <=> root.query;
-                    edited(text) => { root.search(text); }
-                }
-                ScrollView {
-                    VerticalLayout {
-                        spacing: 6px;
-                        alignment: start;
-                        if root.notes.length == 0 : Text {
-                            text: "No notes here.";
-                            color: Theme.faint;
-                        }
-                        for row in root.notes : Rectangle {
-                            height: 64px;
-                            border-radius: 8px;
-                            background: row.id == root.selected-id ? Theme.selected : transparent;
-                            Rectangle {
-                                x: 0px;
-                                width: 4px;
-                                border-radius: 2px;
-                                background: NoteColors.accent(row.color);
-                            }
-                            VerticalLayout {
-                                padding: 8px;
-                                padding-left: 12px;
-                                spacing: 2px;
-                                Text {
-                                    text: (row.pinned ? "📌 " : "") + (row.title == "" ? "Untitled" : row.title);
-                                    color: Theme.text;
-                                    font-weight: 600;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: row.preview;
-                                    color: Theme.muted;
-                                    font-size: 12px;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: row.date;
-                                    color: Theme.faint;
-                                    font-size: 11px;
-                                }
-                            }
-                            TouchArea {
-                                clicked => { root.settings-open = false; root.select-note(row.id); }
-                            }
-                        }
-                    }
-                }
-                Text {
-                    text: root.status;
-                    color: Theme.muted;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                }
-            }
-        }
-
         // Right: the open note, or the sync panel.
-        Rectangle {
+        VerticalLayout {
+          horizontal-stretch: 1;
+          Rectangle {
+            vertical-stretch: 1;
             background: Theme.bg;
             if root.settings-open : ScrollView {
                 VerticalLayout {
@@ -644,11 +571,110 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            if !root.settings-open && !root.sync-open && !root.has-note : Text {
-                text: "Select a note, or start a new one.";
-                color: Theme.faint;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            if !root.settings-open && !root.sync-open && !root.has-note : VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: root.view == 1 ? "Archive"
+                            : root.view == 2 ? "Trash"
+                            : root.view == 3 ? "Pinned"
+                            : root.tag-filter != "" ? "#" + root.tag-filter
+                            : root.filter-index > 0 ? root.filter-names[root.filter-index]
+                            : "All notes";
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    LineEdit {
+                        width: 280px;
+                        placeholder-text: "Search notes";
+                        text <=> root.query;
+                        edited(text) => { root.search(text); }
+                    }
+                }
+                if root.notes.length == 0 && root.query == "" && root.view == 0 && root.tag-filter == "" && root.filter-index == 0 && root.count-all == 0 && root.count-archive == 0 && root.count-trash == 0 : VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 10px;
+                    Text { text: "Welcome to Stackpad"; font-size: 26px; font-weight: 700; color: Theme.text; horizontal-alignment: center; }
+                    Text {
+                        text: "Write notes made of blocks: text, lists, checklists and more. They sync with your phone over Wi-Fi.";
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                        horizontal-alignment: center;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        Btn { text: "Add note"; primary: true; clicked => { root.new-note(); } }
+                    }
+                }
+                if root.notes.length == 0 && !(root.query == "" && root.view == 0 && root.tag-filter == "" && root.filter-index == 0 && root.count-all == 0 && root.count-archive == 0 && root.count-trash == 0) : Text {
+                    text: root.query != "" ? "No notes match your search." : "No notes here.";
+                    color: Theme.faint;
+                }
+                if root.notes.length > 0 : ScrollView {
+                    VerticalLayout {
+                        alignment: start;
+                        Rectangle {
+                            height: Math.ceil(root.notes.length / 2) * 172px;
+                            for row[i] in root.notes : Rectangle {
+                                x: Math.mod(i, 2) * (parent.width / 2);
+                                y: Math.floor(i / 2) * 172px;
+                                width: parent.width / 2 - 6px;
+                                height: 160px;
+                                border-radius: 14px;
+                                border-width: 1px;
+                                border-color: Theme.line;
+                                background: row.color == 0 ? Theme.panel : Theme.panel.mix(NoteColors.accent(row.color), 0.22);
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 4px;
+                                    HorizontalLayout {
+                                        Text { text: row.date; color: Theme.muted; font-size: 12px; horizontal-stretch: 1; }
+                                        if row.pinned : Image {
+                                            source: @image-url("../assets/icons/pin.png");
+                                            colorize: Theme.accent;
+                                            width: 16px;
+                                            image-fit: contain;
+                                        }
+                                    }
+                                    Text {
+                                        text: row.title == "" ? "Untitled" : row.title;
+                                        color: Theme.text;
+                                        font-size: 16px;
+                                        font-weight: 700;
+                                        overflow: elide;
+                                    }
+                                    Rectangle {
+                                        vertical-stretch: 1;
+                                        clip: true;
+                                        Text {
+                                            width: parent.width;
+                                            text: row.preview;
+                                            color: Theme.text;
+                                            wrap: word-wrap;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    if row.tags != "" : Text {
+                                        text: row.tags;
+                                        color: Theme.muted;
+                                        font-size: 12px;
+                                        overflow: elide;
+                                    }
+                                }
+                                TouchArea {
+                                    clicked => { root.settings-open = false; root.select-note(row.id); }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             if !root.settings-open && !root.sync-open && root.has-note && root.history-open : ScrollView {
                 VerticalLayout {
@@ -680,7 +706,8 @@ export component AppWindow inherits Window {
                 spacing: 8px;
                 HorizontalLayout {
                     spacing: 8px;
-                    alignment: end;
+                    Btn { text: "← Back"; clicked => { root.close-note(); } }
+                    Rectangle { horizontal-stretch: 1; }
                     Btn { text: "Undo"; enabled: root.can-undo; clicked => { root.undo(); } }
                     Btn { text: "Redo"; enabled: root.can-redo; clicked => { root.redo(); } }
                 }
@@ -698,12 +725,10 @@ export component AppWindow inherits Window {
                         for row in root.rows : HorizontalLayout {
                             spacing: 6px;
                             Rectangle {
-                                width: 108px;
+                                width: 56px;
                                 if row.first && root.editable : HorizontalLayout {
                                     alignment: start;
                                     spacing: 2px;
-                                    Mini { glyph: "▲"; clicked => { root.block-move(row.block, -1); } }
-                                    Mini { glyph: "▼"; clicked => { root.block-move(row.block, 1); } }
                                     Mini { glyph: "✕"; clicked => { root.block-delete(row.block); } }
                                     if row.kind >= 0 && row.kind <= 3 : Mini { glyph: "H"; clicked => { root.block-level(row.block); } }
                                 }
@@ -918,6 +943,20 @@ export component AppWindow inherits Window {
                 }
               }
             }
+          }
+          Rectangle {
+            background: Theme.bg;
+            height: root.status == "" ? 0px : 30px;
+            Text {
+                x: 20px;
+                width: parent.width - 40px;
+                text: root.status;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+          }
         }
     }
 }
