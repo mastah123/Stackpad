@@ -91,6 +91,8 @@ fun NoteListScreen(
     var newFolderDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Folder?>(null) }
     var deleteTarget by remember { mutableStateOf<Folder?>(null) }
+    var renameTagTarget by remember { mutableStateOf<String?>(null) }
+    var deleteTagTarget by remember { mutableStateOf<String?>(null) }
     var mode by rememberSaveable { mutableStateOf(ListMode.ALL) }
     var menuTab by rememberSaveable { mutableStateOf(MenuTab.HOME) }
     // Notes picked by long-press. The list is in selection mode while this is not empty.
@@ -143,6 +145,17 @@ fun NoteListScreen(
         val visible = ui.notes?.map { it.id }?.toSet() ?: return@LaunchedEffect
         if (selectedIds.any { it !in visible }) selectedIds = selectedIds.filter { it in visible }.toSet()
     }
+    // Back never leaves the app from a sub-view: it steps out of search, then out of a folder/tag/pinned
+    // view to All notes. (Registered before the selection handler, which must win while selecting.)
+    val searching = query.isNotBlank() || searchOpen
+    BackHandler(enabled = searching) {
+        searchOpen = false
+        viewModel.setQuery("")
+    }
+    BackHandler(enabled = !searching && (!home || !ui.filter.isEmpty)) {
+        mode = ListMode.ALL
+        viewModel.showAll()
+    }
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
 
     PushMenuLayout(
@@ -183,6 +196,10 @@ fun NoteListScreen(
                         viewModel.setTagFilter(tag)
                     }
                 },
+                onRenameFolder = { renameTarget = it },
+                onDeleteFolder = { deleteTarget = it },
+                onRenameTag = { renameTagTarget = it },
+                onDeleteTag = { deleteTagTarget = it },
                 onTheme = viewModel::setThemeMode,
             )
         },
@@ -445,6 +462,34 @@ fun NoteListScreen(
                 viewModel.renameFolder(folder.id, it)
             },
             onDismiss = { renameTarget = null },
+        )
+    }
+
+    renameTagTarget?.let { tag ->
+        TextInputDialog(
+            title = stringResource(R.string.tag_rename),
+            initialText = tag,
+            placeholder = stringResource(R.string.tag_hint),
+            confirmLabel = stringResource(R.string.action_save),
+            maxLength = Tags.MAX_LENGTH,
+            onConfirm = {
+                renameTagTarget = null
+                viewModel.renameTag(tag, it)
+            },
+            onDismiss = { renameTagTarget = null },
+        )
+    }
+
+    deleteTagTarget?.let { tag ->
+        ConfirmDialog(
+            title = stringResource(R.string.dialog_delete_tag_title, tag),
+            message = stringResource(R.string.dialog_delete_tag_message),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.deleteTag(tag)
+                deleteTagTarget = null
+            },
+            onDismiss = { deleteTagTarget = null },
         )
     }
 

@@ -78,6 +78,10 @@ interface NoteDao {
     @Query("UPDATE notes SET tags = :tags, updatedAt = :now WHERE id = :id")
     suspend fun setTags(id: String, tags: String, now: Long)
 
+    /** Id and raw tags of every note that has tags, archived and trashed ones included. */
+    @Query("SELECT id, tags FROM notes WHERE tags != ''")
+    suspend fun idsAndTags(): List<IdAndTags>
+
     @Query("UPDATE notes SET trashedAt = :trashedAt, updatedAt = :now WHERE id = :id")
     suspend fun setTrashedAt(id: String, trashedAt: Long?, now: Long)
 
@@ -95,6 +99,8 @@ interface NoteDao {
 
 /** A row of [NoteDao.idsAndTimes] or [FolderDao.idsAndTimes]. */
 data class IdAndTime(val id: String, val updatedAt: Long)
+
+data class IdAndTags(val id: String, val tags: String)
 
 /** Escapes the LIKE wildcards so user input is matched literally. */
 fun escapeLike(raw: String): String =

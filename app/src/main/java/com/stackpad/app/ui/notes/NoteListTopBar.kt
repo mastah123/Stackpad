@@ -1,6 +1,7 @@
 package com.stackpad.app.ui.notes
 
 import com.stackpad.app.ui.icons.AppIcons
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,18 +52,21 @@ fun NoteListTopBar(
             SortButton(order = order, onChange = onOrder)
             if (onRename != null && onDelete != null) {
                 var open by remember { mutableStateOf(false) }
-                IconButton(onClick = { open = true }) {
-                    Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more_actions))
-                }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.folder_rename)) },
-                        onClick = { open = false; onRename() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.folder_delete)) },
-                        onClick = { open = false; onDelete() },
-                    )
+                // The Box makes the menu open right under the three dots instead of at the bar's edge.
+                Box {
+                    IconButton(onClick = { open = true }) {
+                        Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more_actions))
+                    }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.folder_rename)) },
+                            onClick = { open = false; onRename() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.folder_delete)) },
+                            onClick = { open = false; onDelete() },
+                        )
+                    }
                 }
             }
         },

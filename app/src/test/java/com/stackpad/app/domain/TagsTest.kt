@@ -49,4 +49,17 @@ class TagsTest {
         val counts = Tags.count(listOf(listOf("b", "a"), listOf("b"), listOf("c", "a"), listOf("b")))
         assertEquals(listOf(TagCount("b", 3), TagCount("a", 2), TagCount("c", 1)), counts)
     }
+
+    @Test
+    fun renameKeepsOrderAndMergesDuplicates() {
+        assertEquals(listOf("a", "work", "c"), Tags.rename(listOf("a", "b", "c"), "b", "work"))
+        assertEquals(listOf("a", "c"), Tags.rename(listOf("a", "b", "c"), "b", "c"))
+        assertEquals(listOf("a"), Tags.rename(listOf("a"), "x", "y"))
+    }
+
+    @Test
+    fun removeDropsOnlyThatTag() {
+        assertEquals(listOf("a", "c"), Tags.remove(listOf("a", "b", "c"), "b"))
+        assertEquals(listOf("a"), Tags.remove(listOf("a"), "x"))
+    }
 }

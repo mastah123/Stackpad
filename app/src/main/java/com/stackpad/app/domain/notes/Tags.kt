@@ -30,6 +30,18 @@ object Tags {
         return tags + tag
     }
 
+    /**
+     * [tags] with [from] replaced by [to] (already a clean tag). Order is kept; when the note already has
+     * [to], the two merge into one. A list without [from] is returned unchanged.
+     */
+    fun rename(tags: List<String>, from: String, to: String): List<String> {
+        if (from !in tags) return tags
+        return tags.map { if (it == from) to else it }.distinct()
+    }
+
+    /** [tags] without [tag]. */
+    fun remove(tags: List<String>, tag: String): List<String> = tags.filterNot { it == tag }
+
     fun serialize(tags: List<String>): String = tags.joinToString(SEPARATOR)
 
     fun parse(stored: String): List<String> =

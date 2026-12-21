@@ -16,12 +16,14 @@ import com.stackpad.app.R
 import com.stackpad.app.data.model.Folder
 import com.stackpad.app.domain.notes.FolderFilter
 
-/** Folders tab: "No folder" and every folder. [selected] is the folder the note list shows, if any. */
+/** Folders tab: "No folder" and every folder. Long-pressing a folder offers Rename and Delete. */
 @Composable
 fun MenuFoldersTab(
     folders: List<Folder>,
     selected: FolderFilter,
     onSelect: (FolderFilter) -> Unit,
+    onRename: (Folder) -> Unit,
+    onDelete: (Folder) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -48,6 +50,10 @@ fun MenuFoldersTab(
                 folder.name,
                 (selected as? FolderFilter.InFolder)?.id == folder.id,
                 { onSelect(FolderFilter.InFolder(folder.id)) },
+                actions = listOf(
+                    MenuRowAction(stringResource(R.string.folder_rename)) { onRename(folder) },
+                    MenuRowAction(stringResource(R.string.folder_delete)) { onDelete(folder) },
+                ),
             )
         }
         if (folders.isEmpty()) {

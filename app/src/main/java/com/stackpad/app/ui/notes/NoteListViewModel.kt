@@ -18,6 +18,7 @@ import com.stackpad.app.domain.notes.NoteFilter
 import com.stackpad.app.domain.notes.NoteOrganizer
 import com.stackpad.app.domain.notes.ListOrder
 import com.stackpad.app.domain.notes.TagCount
+import com.stackpad.app.domain.notes.Tags
 import com.stackpad.app.data.model.Note
 import com.stackpad.app.data.prefs.SharePreferences
 import com.stackpad.app.domain.share.ShareOptions
@@ -245,6 +246,20 @@ class NoteListViewModel(
             repository.deleteFolder(id)
             if ((_filter.value.folder as? FolderFilter.InFolder)?.id == id) selectFolder(FolderFilter.All)
         }
+    }
+
+    /** Renames a tag on every note. If the list is filtered by it, the filter follows the new name. */
+    fun renameTag(tag: String, newName: String) {
+        viewModelScope.launch {
+            repository.renameTag(tag, newName)
+            val renamed = Tags.normalize(newName)
+            if (renamed != null && _filter.value.tag == tag) setTagFilter(renamed)
+        }
+    }
+
+    /** Removes a tag from every note. A filter on it falls back to "all" by itself. */
+    fun deleteTag(tag: String) {
+        viewModelScope.launch { repository.deleteTag(tag) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

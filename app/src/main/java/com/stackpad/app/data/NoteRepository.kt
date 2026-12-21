@@ -240,6 +240,32 @@ class NoteRepository(
         }
     }
 
+    /**
+     * Renames [tag] on every note that has it (archived and trashed ones too), so the tag stays one tag.
+     * If a note already has [rawNew], the two merge. Invalid or unchanged names do nothing.
+     */
+    suspend fun renameTag(tag: String, rawNew: String) {
+        val new = Tags.normalize(rawNew) ?: return
+        if (new == tag) return
+        rewriteTags { Tags.rename(it, tag, new) }
+    }
+
+    /** Removes [tag] from every note that has it. The notes themselves stay. */
+    suspend fun deleteTag(tag: String) {
+        rewriteTags { Tags.remove(it, tag) }
+    }
+
+    private suspend fun rewriteTags(change: (List<String>) -> List<String>) {
+        writeLock.withLock {
+            val now = System.currentTimeMillis()
+            dao.idsAndTags().forEach { row ->
+                val current = Tags.parse(row.tags)
+                val updated = change(current)
+                if (updated != current) dao.setTags(row.id, Tags.serialize(updated), now)
+            }
+        }
+    }
+
     /** Moves several notes to the trash. */
     suspend fun moveToTrash(ids: Collection<String>) {
         ids.forEach { moveToTrash(it) }

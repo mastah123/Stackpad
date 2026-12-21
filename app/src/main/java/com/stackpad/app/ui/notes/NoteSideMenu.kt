@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.stackpad.app.R
+import com.stackpad.app.data.model.Folder
 import com.stackpad.app.data.prefs.ThemeMode
 import com.stackpad.app.domain.notes.FolderFilter
 import com.stackpad.app.domain.notes.MenuCounts
@@ -35,6 +36,10 @@ fun NoteSideMenu(
     onFolder: (FolderFilter) -> Unit,
     onNewFolder: () -> Unit,
     onTag: (String) -> Unit,
+    onRenameFolder: (Folder) -> Unit,
+    onDeleteFolder: (Folder) -> Unit,
+    onRenameTag: (String) -> Unit,
+    onDeleteTag: (String) -> Unit,
     onTheme: (ThemeMode) -> Unit,
 ) {
     var tagFilter by rememberSaveable { mutableStateOf("") }
@@ -59,6 +64,8 @@ fun NoteSideMenu(
                 folders = ui.folders,
                 selected = if (mode == ListMode.FOLDERS) ui.filter.folder else FolderFilter.All,
                 onSelect = onFolder,
+                onRename = onRenameFolder,
+                onDelete = onDeleteFolder,
             )
             MenuTab.TAGS -> MenuTagsTab(
                 tags = TagList.visible(ui.tags, tagFilter, tagSort),
@@ -67,6 +74,8 @@ fun NoteSideMenu(
                 onFilterText = { tagFilter = it },
                 selectedTag = if (mode == ListMode.TAGS) ui.filter.tag else null,
                 onSelect = onTag,
+                onRename = onRenameTag,
+                onDelete = onDeleteTag,
             )
         }
     }

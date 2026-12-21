@@ -40,6 +40,8 @@ fun MenuTagsTab(
     onFilterText: (String) -> Unit,
     selectedTag: String?,
     onSelect: (String) -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: (String) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -70,7 +72,17 @@ fun MenuTagsTab(
             )
         }
         items(tags, key = { it.tag }) { entry ->
-            MenuRow(AppIcons.Sell, entry.tag, selectedTag == entry.tag, { onSelect(entry.tag) }, entry.count)
+            MenuRow(
+                AppIcons.Sell,
+                entry.tag,
+                selectedTag == entry.tag,
+                { onSelect(entry.tag) },
+                entry.count,
+                actions = listOf(
+                    MenuRowAction(stringResource(R.string.tag_rename)) { onRename(entry.tag) },
+                    MenuRowAction(stringResource(R.string.tag_delete)) { onDelete(entry.tag) },
+                ),
+            )
         }
         if (tags.isEmpty()) {
             item {
