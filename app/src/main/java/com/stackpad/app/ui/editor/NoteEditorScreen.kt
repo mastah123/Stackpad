@@ -435,7 +435,7 @@ private fun NoteEditorContent(
                         onToggleSpan = viewModel::toggleSpan,
                         onFont = viewModel::setFont,
                         onSize = viewModel::setTextSize,
-                        onColor = viewModel::setColor,
+                        onColor = viewModel::setTextColor,
                         onHighlight = viewModel::setHighlight,
                         onSpacing = viewModel::setLineSpacing,
                         onInsertSymbol = viewModel::insertSymbol,
