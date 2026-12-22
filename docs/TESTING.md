@@ -412,7 +412,7 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
 ### Back, folders and tags (2.24.0)
-- [ ] Open a folder, press Back: the list shows All notes (the app stays open). Same from a tag, Pinned and a color filter. Press Back on All notes: the app leaves.
+- [ ] Open a folder, press Back: the list shows All notes (the app stays open). Same from a tag, Pinned and a color filter. Press Back on All notes: "Press back again to exit" appears and the app stays; a second Back within two seconds leaves the app, and waiting longer shows the message again.
 - [ ] Open search, type something, press Back: the text clears and search closes. With the side menu open, Back closes the menu first; in selection mode Back ends the selection first.
 - [ ] Open a folder and tap the three dots in the top bar: Rename folder and Delete folder open right under the icon, and both work.
 - [ ] Long-press a folder in the side menu (Folders tab): a small menu with Rename folder and Delete folder opens next to it, with a short vibration. A normal tap still opens the folder. "No folder" has no long-press menu.

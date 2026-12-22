@@ -176,6 +176,7 @@
     <string name="sort_last_edited">Date edited</string>
     <string name="sort_title">Title</string>
     <string name="tag_hint">Add a tag</string>
+    <string name="back_again_to_exit">Press back again to exit</string>
     <string name="tag_rename">Rename tag</string>
     <string name="tag_delete">Delete tag</string>
     <string name="dialog_delete_tag_title" formatted="true">Delete tag “%1$s”?</string>
@@ -579,10 +580,6 @@
     <string name="spacing_relaxed">Large</string>
     <string name="spacing_loose">Huge</string>
     <string name="color_default">Default</string>
-    <string name="color_red">Red</string>
-    <string name="color_orange">Orange</string>
-    <string name="color_green">Green</string>
-    <string name="color_blue">Blue</string>
     <string name="color_purple">Purple</string>
     <string name="color_pink">Pink</string>
     <string name="highlight_none">None</string>

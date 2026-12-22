@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Back no longer leaves the app from a sub-view: it closes search first, then returns from a folder, tag, pinned or color-filtered list to All notes. (Back on plain All notes still leaves the app, as usual.)
+- Back no longer leaves the app from a sub-view: it closes search first, then returns from a folder, tag, pinned or color-filtered list to All notes. On plain All notes, Back shows "Press back again to exit" and a second Back within two seconds leaves the app.
 - The three-dot menu inside a folder opened at the edge of the top bar instead of under its icon.
 
 ## [2.23.0] - 2026-12-03

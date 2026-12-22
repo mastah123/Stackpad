@@ -1,6 +1,8 @@
 package com.stackpad.app.ui.notes
 
 import com.stackpad.app.ui.icons.AppIcons
+import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -144,6 +146,18 @@ fun NoteListScreen(
     LaunchedEffect(ui.notes) {
         val visible = ui.notes?.map { it.id }?.toSet() ?: return@LaunchedEffect
         if (selectedIds.any { it !in visible }) selectedIds = selectedIds.filter { it in visible }.toSet()
+    }
+    // Last resort, registered first so every handler below wins while it is enabled: on plain All notes,
+    // Back asks once and only a second Back within two seconds leaves the app.
+    var lastBackAt by remember { mutableStateOf(0L) }
+    BackHandler {
+        val now = System.currentTimeMillis()
+        if (now - lastBackAt <= EXIT_BACK_WINDOW_MS) {
+            (context as? Activity)?.finish()
+        } else {
+            lastBackAt = now
+            Toast.makeText(context, R.string.back_again_to_exit, Toast.LENGTH_SHORT).show()
+        }
     }
     // Back never leaves the app from a sub-view: it steps out of search, then out of a folder/tag/pinned
     // view to All notes. (Registered before the selection handler, which must win while selecting.)
@@ -527,3 +541,6 @@ private fun sectionTitle(ui: NoteListUiState, mode: ListMode): String {
 
 private fun toggled(selected: Set<String>, id: String): Set<String> =
     if (id in selected) selected - id else selected + id
+
+/** A second Back within this time leaves the app. */
+private const val EXIT_BACK_WINDOW_MS = 2000L
