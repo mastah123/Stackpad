@@ -36,18 +36,20 @@ import com.stackpad.app.data.model.TextFont
 import com.stackpad.app.domain.text.FormatSpans
 import com.stackpad.app.data.model.TextSize
 import com.stackpad.app.ui.icons.AppIcons
+import com.stackpad.app.ui.theme.TextColors
 import com.stackpad.app.ui.theme.TextHighlights
 
 /** What the Format chips show as chosen. A null means the selection is mixed (nothing is ticked). */
 data class TextLookState(
     val font: TextFont?,
     val size: TextSize,
+    val color: Int?,
     val highlight: Int?,
     val spacing: LineSpacing?,
 )
 
 /**
- * The four drop-down chips of the Format row: Font, Size, Highlight and Line height. Font and
+ * The drop-down chips of the Format row: Font, Size, Color, Highlight and Line height. Font, Color and
  * Highlight apply to the selected letters, Line height to the touched lines, Size to the block.
  * They go inside the caller's Row.
  */
@@ -56,6 +58,7 @@ fun TextFormatChips(
     look: TextLookState,
     onFont: (TextFont) -> Unit,
     onSize: (TextSize) -> Unit,
+    onColor: (Int) -> Unit,
     onHighlight: (Int) -> Unit,
     onSpacing: (LineSpacing) -> Unit,
 ) {
@@ -72,6 +75,14 @@ fun TextFormatChips(
         selected = look.size,
         optionLabel = { stringResource(it.labelRes()) },
         onSelect = onSize,
+    )
+    LookChip(
+        label = stringResource(R.string.format_color),
+        options = (0..FormatSpans.COLOR_COUNT).toList(),
+        selected = look.color,
+        optionLabel = { stringResource(colorLabel(it)) },
+        swatch = { TextColors.swatch(it) },
+        onSelect = onColor,
     )
     LookChip(
         label = stringResource(R.string.format_highlight),
@@ -156,6 +167,16 @@ private fun LineSpacing.labelRes(): Int = when (this) {
     LineSpacing.NORMAL -> R.string.spacing_normal
     LineSpacing.RELAXED -> R.string.spacing_relaxed
     LineSpacing.LOOSE -> R.string.spacing_loose
+}
+
+private fun colorLabel(index: Int): Int = when (index) {
+    1 -> R.string.color_red
+    2 -> R.string.color_orange
+    3 -> R.string.color_green
+    4 -> R.string.color_blue
+    5 -> R.string.color_purple
+    6 -> R.string.color_pink
+    else -> R.string.color_default
 }
 
 private fun highlightLabel(index: Int): Int = when (index) {

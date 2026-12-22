@@ -15,11 +15,12 @@ import androidx.compose.ui.unit.TextUnit
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextSpan
 import com.stackpad.app.domain.text.FormatSpans
+import com.stackpad.app.domain.text.HexColors
 import com.stackpad.app.domain.text.UrlUtils
 
 /**
- * Renders bold/italic/underline spans and highlights detected URLs while the text stays
- * editable. The text itself is unchanged, so offsets map one-to-one.
+ * Renders bold/italic/underline spans, shows hex colors (#1A2B3C) on their own color and highlights
+ * detected URLs while the text stays editable. The text itself is unchanged, so offsets map one-to-one.
  */
 class RichTextTransformation(
     private val spans: List<TextSpan>,
@@ -48,6 +49,17 @@ class RichTextTransformation(
                     addStyle(span.type.toSpanStyle(), start, end)
                     headingLineHeights[span.type]?.let { addStyle(ParagraphStyle(lineHeight = it), start, minOf(end + 1, raw.length)) }
                 }
+            }
+            // Hex colors such as #1A2B3C show on their own color; the letters turn black or white to stay readable.
+            HexColors.find(raw).forEach { hex ->
+                addStyle(
+                    SpanStyle(
+                        background = Color(0xFF000000.toInt() or hex.rgb),
+                        color = Color(0xFF000000.toInt() or HexColors.readableTextOn(hex.rgb)),
+                    ),
+                    hex.start,
+                    hex.end,
+                )
             }
             UrlUtils.findUrls(raw).forEach { url ->
                 addStyle(

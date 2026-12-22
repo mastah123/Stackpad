@@ -98,6 +98,12 @@ fn every_span_type_uses_the_phones_spelling() {
         "LINE_RELAXED",
         "LINE_LOOSE",
         "STRIKE",
+        "COLOR_1",
+        "COLOR_2",
+        "COLOR_3",
+        "COLOR_4",
+        "COLOR_5",
+        "COLOR_6",
     ];
     for name in names {
         let kind: SpanType = serde_json::from_str(&format!("\"{name}\"")).unwrap();

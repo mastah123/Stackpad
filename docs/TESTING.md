@@ -411,6 +411,22 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Back, folders and tags (2.24.0)
+- [ ] Open a folder, press Back: the list shows All notes (the app stays open). Same from a tag, Pinned and a color filter. Press Back on All notes: the app leaves.
+- [ ] Open search, type something, press Back: the text clears and search closes. With the side menu open, Back closes the menu first; in selection mode Back ends the selection first.
+- [ ] Open a folder and tap the three dots in the top bar: Rename folder and Delete folder open right under the icon, and both work.
+- [ ] Long-press a folder in the side menu (Folders tab): a small menu with Rename folder and Delete folder opens next to it, with a short vibration. A normal tap still opens the folder. "No folder" has no long-press menu.
+- [ ] Long-press a tag (Tags tab): Rename tag and Delete tag. Rename: every note with the tag shows the new name (also archived and trashed ones). Rename to a tag that exists: the notes end up with one copy of it. While the list is filtered by the tag, the filter follows the new name.
+- [ ] Delete tag: the dialog says the notes are kept; afterwards no note has the tag and the list is not left empty by an old filter.
+
+### Text color, line height and hex colors (2.24.0)
+- [ ] Format row: the Color chip sits between Size and Highlight. Select some letters, choose Red: they turn red (lighter red in the dark theme). Default removes it. With only the caret placed, the next typed letters get the color.
+- [ ] A selection with two colors shows no tick in the Color menu. Color and Highlight can be used together on the same letters.
+- [ ] Line height options read Small, Normal, Large and Huge; an older note with Relaxed lines now shows Large ticked and looks the same.
+- [ ] Type `#FF5733`: it is shown on an orange background. `#0af`, `#fff` and `#000` too. `#1A237E` (dark) has white letters, `#FFE066` (light) has black letters, in both themes.
+- [ ] `#123`, `#404`, `#hashtag`, `#ff57` and `a#fff` are left plain. Editing the hex digits updates the color at once; Undo and copy/paste give the same plain text.
+- [ ] A hex color inside a list item is shown too.
+
 ### Editor and Markdown (2.23.0)
 - [ ] Type a very long note title: it wraps onto more lines and the last words stay visible. Enter/Next moves to the text.
 - [ ] Lists have no X. Backspace on the last empty item removes the list.

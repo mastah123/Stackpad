@@ -6,16 +6,21 @@ import com.stackpad.app.data.model.TextFont
 import com.stackpad.app.data.model.TextSpan
 
 /**
- * Per-letter font and highlight, and per-line spacing, stored as spans next to bold and italic.
- * Font and highlight are "pick one" groups: choosing one replaces the other of the same group.
+ * Per-letter font, text color and highlight, and per-line spacing, stored as spans next to bold and italic.
+ * Font, color and highlight are "pick one" groups: choosing one replaces the other of the same group.
  */
 object FormatSpans {
     const val HIGHLIGHT_COUNT = 6
+    const val COLOR_COUNT = 6
 
     val FONTS = listOf(SpanType.FONT_SERIF, SpanType.FONT_MONO, SpanType.FONT_HANDWRITING)
     val HIGHLIGHTS = listOf(
         SpanType.HIGHLIGHT_1, SpanType.HIGHLIGHT_2, SpanType.HIGHLIGHT_3,
         SpanType.HIGHLIGHT_4, SpanType.HIGHLIGHT_5, SpanType.HIGHLIGHT_6,
+    )
+    val COLORS = listOf(
+        SpanType.COLOR_1, SpanType.COLOR_2, SpanType.COLOR_3,
+        SpanType.COLOR_4, SpanType.COLOR_5, SpanType.COLOR_6,
     )
     val LINES = listOf(SpanType.LINE_TIGHT, SpanType.LINE_RELAXED, SpanType.LINE_LOOSE)
 
@@ -39,6 +44,11 @@ object FormatSpans {
     fun highlightType(index: Int): SpanType? = HIGHLIGHTS.getOrNull(index - 1)
 
     fun highlightIndex(type: SpanType?): Int = HIGHLIGHTS.indexOf(type) + 1
+
+    /** [index] is 1..[COLOR_COUNT]; 0 (or anything else) means the normal text color. */
+    fun colorType(index: Int): SpanType? = COLORS.getOrNull(index - 1)
+
+    fun colorIndex(type: SpanType?): Int = COLORS.indexOf(type) + 1
 
     fun lineType(spacing: LineSpacing): SpanType? = when (spacing) {
         LineSpacing.TIGHT -> SpanType.LINE_TIGHT

@@ -323,6 +323,7 @@ private fun NoteEditorContent(
             val look = TextLookState(
                 font = if (mixed(FormatSpans.FONTS)) null else FormatSpans.fontOf(group(FormatSpans.FONTS)),
                 size = block.size,
+                color = if (mixed(FormatSpans.COLORS)) null else FormatSpans.colorIndex(group(FormatSpans.COLORS)),
                 highlight = if (mixed(FormatSpans.HIGHLIGHTS)) null else FormatSpans.highlightIndex(group(FormatSpans.HIGHLIGHTS)),
                 spacing = FormatSpans.commonLine(block.text, block.spans, active.start, active.end),
             )
@@ -434,6 +435,7 @@ private fun NoteEditorContent(
                         onToggleSpan = viewModel::toggleSpan,
                         onFont = viewModel::setFont,
                         onSize = viewModel::setTextSize,
+                        onColor = viewModel::setColor,
                         onHighlight = viewModel::setHighlight,
                         onSpacing = viewModel::setLineSpacing,
                         onInsertSymbol = viewModel::insertSymbol,

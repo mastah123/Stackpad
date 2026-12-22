@@ -40,6 +40,7 @@ import com.stackpad.app.domain.text.LatexSymbols
 import com.stackpad.app.domain.text.MarkdownPaste
 import com.stackpad.app.domain.text.ScriptMode
 import com.stackpad.app.domain.text.ScriptText
+import com.stackpad.app.ui.theme.TextColors
 import com.stackpad.app.ui.theme.TextHighlights
 import com.stackpad.app.ui.theme.family
 import com.stackpad.app.data.model.SpanType
@@ -95,7 +96,11 @@ fun TextBlockView(
         val color = TextHighlights.background(index) ?: return@mapNotNull null
         FormatSpans.highlightType(index)!! to SpanStyle(background = color)
     }
-    val spanStyles = remember(typography, highlights) {
+    val textColors = (1..FormatSpans.COLOR_COUNT).mapNotNull { index ->
+        val color = TextColors.text(index) ?: return@mapNotNull null
+        FormatSpans.colorType(index)!! to SpanStyle(color = color)
+    }
+    val spanStyles = remember(typography, highlights, textColors) {
         mapOf(
             SpanType.H1 to TextLevel.H1.textStyle(typography).toSpanStyle(),
             SpanType.H2 to TextLevel.H2.textStyle(typography).toSpanStyle(),
@@ -103,7 +108,7 @@ fun TextBlockView(
         ) + TextFont.values().mapNotNull { font ->
             val type = FormatSpans.fontType(font) ?: return@mapNotNull null
             font.family()?.let { type to SpanStyle(fontFamily = it) }
-        } + highlights
+        } + highlights + textColors
     }
     val lineHeights = remember {
         LineSpacing.values().mapNotNull { spacing ->

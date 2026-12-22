@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-22
+
+### Added
+
+- Long-press a folder in the side menu for Rename and Delete (the notes in a deleted folder are kept, without a folder).
+- Long-press a tag in the side menu for Rename tag and Delete tag. Both change every note that has the tag, archived and trashed ones too. Renaming a tag to one a note already has merges the two. If the list is filtered by the renamed tag, the filter follows the new name. These count as edits, so they sync.
+- Text color in the Format row (new Color chip between Size and Highlight): Default, Red, Orange, Green, Blue, Purple and Pink for the selected letters, or for the next typed ones. The colors are lighter in the dark theme. Saved as `COLOR_1` to `COLOR_6` spans in the note (a backup or sync carries them to the PC app, which now knows these span types, keeps them and does not show them yet). Previews and exports do not show text colors yet, like highlights.
+- Hex colors typed in a note, such as `#1A2B3C` or `#0af`, are shown on their own color, and the letters turn black or white so they can always be read. Only the display changes; the text is not rewritten and nothing is added to the note's data. Plain numbers like `#123` or `#404` are left alone (`#000` and `#111` count as colors), as are hashtags that are not valid colors.
+
+### Changed
+
+- Line height options are now named like the text size: Small, Normal, Large and Huge (they were Tight, Normal, Relaxed and Loose). The spacing itself is unchanged, so existing notes look the same.
+
+### Fixed
+
+- Back no longer leaves the app from a sub-view: it closes search first, then returns from a folder, tag, pinned or color-filtered list to All notes. (Back on plain All notes still leaves the app, as usual.)
+- The three-dot menu inside a folder opened at the edge of the top bar instead of under its icon.
+
 ## [2.23.0] - 2026-12-03
 
 ### Added

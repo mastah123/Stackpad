@@ -68,6 +68,18 @@ pub enum SpanType {
     LineLoose,
     #[serde(rename = "STRIKE")]
     Strike,
+    #[serde(rename = "COLOR_1")]
+    Color1,
+    #[serde(rename = "COLOR_2")]
+    Color2,
+    #[serde(rename = "COLOR_3")]
+    Color3,
+    #[serde(rename = "COLOR_4")]
+    Color4,
+    #[serde(rename = "COLOR_5")]
+    Color5,
+    #[serde(rename = "COLOR_6")]
+    Color6,
 }
 
 /// A formatted range `[start, end)` inside a text block, in UTF-16 code units.

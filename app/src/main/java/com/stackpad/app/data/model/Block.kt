@@ -19,6 +19,8 @@ enum class SpanType {
     HIGHLIGHT_1, HIGHLIGHT_2, HIGHLIGHT_3, HIGHLIGHT_4, HIGHLIGHT_5, HIGHLIGHT_6,
     LINE_TIGHT, LINE_RELAXED, LINE_LOOSE,
     STRIKE,
+    /** Per-letter text color (see FormatSpans). */
+    COLOR_1, COLOR_2, COLOR_3, COLOR_4, COLOR_5, COLOR_6,
 }
 
 /** A formatted range `[start, end)` inside a text block. */

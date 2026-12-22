@@ -485,6 +485,9 @@ class NoteEditorViewModel(
     /** Font for the selected letters, or for the next typed ones when only the caret is placed. */
     fun setFont(font: TextFont) = setPickOne(FormatSpans.FONTS, FormatSpans.fontType(font))
 
+    /** Text color (1..6, 0 = normal) for the selected letters, or for the next typed ones. */
+    fun setColor(index: Int) = setPickOne(FormatSpans.COLORS, FormatSpans.colorType(index))
+
     /** Highlight (1..6, 0 = none) for the selected letters, or for the next typed ones. */
     fun setHighlight(index: Int) = setPickOne(FormatSpans.HIGHLIGHTS, FormatSpans.highlightType(index))
 

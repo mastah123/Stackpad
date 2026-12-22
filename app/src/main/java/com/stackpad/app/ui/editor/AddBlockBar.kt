@@ -69,6 +69,7 @@ fun AddBlockBar(
     onToggleSpan: (SpanType) -> Unit,
     onFont: (TextFont) -> Unit,
     onSize: (TextSize) -> Unit,
+    onColor: (Int) -> Unit,
     onHighlight: (Int) -> Unit,
     onSpacing: (LineSpacing) -> Unit,
     onInsertSymbol: (String) -> Unit,
@@ -192,6 +193,7 @@ fun AddBlockBar(
                     look = format.look,
                     onFont = onFont,
                     onSize = onSize,
+                    onColor = onColor,
                     onHighlight = onHighlight,
                     onSpacing = onSpacing,
                 )

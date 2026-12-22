@@ -30,6 +30,28 @@ object TextHighlights {
     }
 }
 
+/** Text colors for text blocks: red, orange, green, blue, purple, pink (index 1..6). */
+object TextColors {
+    private val light = listOf(
+        Color(0xFFD32F2F), Color(0xFFE65100), Color(0xFF2E7D32),
+        Color(0xFF1565C0), Color(0xFF6A1B9A), Color(0xFFC2185B),
+    )
+    private val dark = listOf(
+        Color(0xFFFF8A80), Color(0xFFFFAB66), Color(0xFF81D985),
+        Color(0xFF82B1FF), Color(0xFFCE93D8), Color(0xFFF48FB1),
+    )
+
+    /** The swatch shown in the menu for [index], or null for none or an unknown index. */
+    fun swatch(index: Int): Color? = light.getOrNull(index - 1)
+
+    /** The color the letters get: lighter in the dark theme so they stay readable. */
+    @Composable
+    fun text(index: Int): Color? {
+        val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        return (if (isDark) dark else light).getOrNull(index - 1)
+    }
+}
+
 /** The font family for a text block's font choice, or null to keep the app font. */
 fun TextFont.family(): FontFamily? = when (this) {
     TextFont.DEFAULT -> null
