@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.24.1] - 2026-12-28
+
+### Changed
+
+- A pinned note now shows a filled pin: in the editor's top bar, on its card in the list, in the selection bar when every chosen note is pinned, and in the note options sheet. Unpinned notes keep the outlined pin.
+
+### Fixed
+
+- Backspace in front of the first word of a list item (bullet, numbered, lettered or checkbox list) takes that item out of the list and keeps its text as a paragraph, instead of doing nothing. The items above stay a list and the items below become a new list (numbers start again at 1). Sub-items still move out one level first, and an empty item is still removed as before.
+
 ## [2.24.0] - 2026-12-22
 
 ### Added

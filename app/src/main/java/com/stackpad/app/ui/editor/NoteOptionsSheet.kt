@@ -139,7 +139,7 @@ fun NoteOptionsSheet(
                 Spacer(Modifier.height(8.dp))
                 val tiles = buildList {
                     fun has(option: NoteOption) = option in options
-                    if (has(NoteOption.PIN)) add(Tile(AppIcons.PushPin, if (pinned) R.string.sheet_unpin else R.string.sheet_pin) { onOption(NoteOption.PIN) })
+                    if (has(NoteOption.PIN)) add(Tile(if (pinned) AppIcons.PushPinFilled else AppIcons.PushPin, if (pinned) R.string.sheet_unpin else R.string.sheet_pin) { onOption(NoteOption.PIN) })
                     if (has(NoteOption.ARCHIVE)) add(Tile(if (archived) AppIcons.Unarchive else AppIcons.Archive, if (archived) R.string.sheet_unarchive else R.string.sheet_archive) { onOption(NoteOption.ARCHIVE) })
                     if (has(NoteOption.LOCK)) add(Tile(if (locked) AppIcons.LockOpen else AppIcons.Lock, if (locked) R.string.sheet_unlock else R.string.sheet_lock) { onOption(NoteOption.LOCK) })
                     if (has(NoteOption.HISTORY)) add(Tile(AppIcons.History, R.string.sheet_history) { onOption(NoteOption.HISTORY) })

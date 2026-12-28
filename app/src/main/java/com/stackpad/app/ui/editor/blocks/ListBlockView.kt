@@ -73,6 +73,8 @@ fun ListBlockView(
     onOpenUrl: (String) -> Unit,
     onEdit: ((ListBlock) -> ListBlock) -> Unit,
     onRemove: () -> Unit,
+    /** Backspace at the start of an item with text: the item leaves the list, its text stays. */
+    onUnlist: (itemId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val requesters = remember { HashMap<String, FocusRequester>() }
@@ -128,6 +130,7 @@ fun ListBlockView(
                             }
                         }
                     },
+                    onBackspaceAtStart = { onUnlist(item.id) },
                     onBackspaceWhenEmpty = {
                         if (block.items.size <= 1) {
                             onRemove()
@@ -175,6 +178,7 @@ private fun ListItemRow(
     onFocused: () -> Unit,
     onTextChange: (String) -> Unit,
     onSplit: (before: String, after: String) -> Unit,
+    onBackspaceAtStart: () -> Unit,
     onBackspaceWhenEmpty: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -257,6 +261,10 @@ private fun ListItemRow(
                         true
                     } else if (backspace && value.text.isEmpty()) {
                         onBackspaceWhenEmpty()
+                        true
+                    } else if (backspace && value.selection.collapsed && value.selection.start == 0) {
+                        // Backspace in front of the first word of a top-level item takes it out of the list.
+                        onBackspaceAtStart()
                         true
                     } else {
                         false

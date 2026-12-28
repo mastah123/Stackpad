@@ -54,7 +54,7 @@ fun NoteSelectionBar(
             }
             IconButton(onClick = onTogglePin) {
                 Icon(
-                    imageVector = if (allPinned) AppIcons.PushPin else AppIcons.PushPin,
+                    imageVector = if (allPinned) AppIcons.PushPinFilled else AppIcons.PushPin,
                     contentDescription = stringResource(if (allPinned) R.string.cd_unpin else R.string.cd_pin),
                 )
             }

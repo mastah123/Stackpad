@@ -45,4 +45,23 @@ class ListNestingTest {
         val list = listOf(ListItem("a", "x", checked = true), ListItem("b", "y", indent = 1))
         assertEquals(listOf("[x]", "[ ]"), ListNesting.labels(ListKind.CHECKBOX, list))
     }
+
+    @Test fun unlistKeepsItemsAboveAndStraightensItemsBelow() {
+        val list = items(0, 1, 2, 1, 0)
+        val split = ListNesting.unlist(list, 1)!!
+        assertEquals(listOf("i0"), split.before.map { it.id })
+        assertEquals("i1", split.item.id)
+        // Below: the old level 2 item becomes the first (top level), the level 1 and 0 items keep fitting.
+        assertEquals(listOf("i2", "i3", "i4"), split.after.map { it.id })
+        assertEquals(listOf(0, 1, 0), split.after.map { it.indent })
+    }
+
+    @Test fun unlistOfFirstAndLastItem() {
+        val list = items(0, 0)
+        assertEquals(emptyList<ListItem>(), ListNesting.unlist(list, 0)!!.before)
+        assertEquals(listOf("i1"), ListNesting.unlist(list, 0)!!.after.map { it.id })
+        assertEquals(emptyList<ListItem>(), ListNesting.unlist(list, 1)!!.after)
+    }
+
+    @Test fun unlistOutOfRangeDoesNothing() = assertEquals(null, ListNesting.unlist(items(0), 3))
 }

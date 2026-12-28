@@ -16,7 +16,12 @@ import androidx.compose.ui.unit.dp
 object AppIcons {
     private const val STROKE_WIDTH = 2.0f
 
-    private fun lucide(name: String, vararg paths: String): ImageVector =
+    private fun lucide(name: String, vararg paths: String): ImageVector = lucide(name, filled = false, paths = paths)
+
+    /** Same drawing, with the closed shapes painted in as well as outlined. */
+    private fun lucideFilled(name: String, vararg paths: String): ImageVector = lucide(name, filled = true, paths = paths)
+
+    private fun lucide(name: String, filled: Boolean, paths: Array<out String>): ImageVector =
         ImageVector.Builder(
             name = name,
             defaultWidth = 24.dp,
@@ -27,6 +32,7 @@ object AppIcons {
             paths.forEach { path ->
                 addPath(
                     pathData = addPathNodes(path),
+                    fill = if (filled) SolidColor(Color.Black) else null,
                     stroke = SolidColor(Color.Black),
                     strokeLineWidth = STROKE_WIDTH,
                     strokeLineCap = StrokeCap.Round,
@@ -239,6 +245,9 @@ object AppIcons {
 
     /** Lucide "pin". */
     val PushPin: ImageVector by lazy { lucide("pin", "M12 17v5", "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z") }
+
+    /** Lucide "pin", filled: shown for a pinned note. */
+    val PushPinFilled: ImageVector by lazy { lucideFilled("pin-filled", "M12 17v5", "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z") }
 
     /** Lucide "redo-2". */
     val Redo: ImageVector by lazy { lucide("redo-2", "m15 14 5-5-5-5", "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13") }

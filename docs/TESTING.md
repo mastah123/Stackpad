@@ -411,6 +411,14 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### List backspace and pinned icon (2.24.1)
+- [ ] Bullet list with three items: put the caret at the very start of the middle item (it has text) and press Backspace. The item becomes a paragraph with the same text, the caret stays in front of it, the first item is still a list and the third item is a new list.
+- [ ] Same on the first item (no list above) and on the last item (no list below). A one-item list becomes a plain paragraph.
+- [ ] Numbered list: the items after the cut start again at 1. A sub-item at the start still moves out one level first; an empty item is still removed by Backspace.
+- [ ] Undo brings the list back in one step.
+- [ ] Pin a note: the pin in the editor's top bar is filled and in the accent color; the note's card in the list shows a filled pin. Unpin: both are outlined again.
+- [ ] Select two pinned notes: the selection bar shows a filled pin; select one pinned and one unpinned: outlined.
+
 ### Back, folders and tags (2.24.0)
 - [ ] Open a folder, press Back: the list shows All notes (the app stays open). Same from a tag, Pinned and a color filter. Press Back on All notes: "Press back again to exit" appears and the app stays; a second Back within two seconds leaves the app, and waiting longer shows the message again.
 - [ ] Open search, type something, press Back: the text clears and search closes. With the side menu open, Back closes the menu first; in selection mode Back ends the selection first.

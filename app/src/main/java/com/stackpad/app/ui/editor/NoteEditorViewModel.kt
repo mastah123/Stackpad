@@ -15,6 +15,8 @@ import com.stackpad.app.data.model.Note
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.NoteVersion
 import com.stackpad.app.data.model.TextBlock
+import com.stackpad.app.domain.text.ListNesting
+import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.TextFont
@@ -443,6 +445,27 @@ class NoteEditorViewModel(
             val list = s.blocks.toMutableList()
             list[index] = block.copy(text = newText, spans = spans)
             s.copy(blocks = list)
+        }
+    }
+
+    /**
+     * Backspace at the start of a list item with text: the item leaves the list and its text stays as a
+     * paragraph. The items above remain a list, the items below become a new list.
+     */
+    fun unlistItem(blockId: String, itemId: String) {
+        mutate { s ->
+            val at = s.blocks.indexOfFirst { it.id == blockId }
+            val block = s.blocks.getOrNull(at) as? ListBlock ?: return@mutate s
+            val split = ListNesting.unlist(block.items, block.items.indexOfFirst { it.id == itemId }) ?: return@mutate s
+            val paragraph = TextBlock(id = BlockFactory.newId(), text = split.item.text)
+            val pieces = mutableListOf<Block>()
+            if (split.before.isNotEmpty()) pieces += block.copy(items = split.before)
+            pieces += paragraph
+            if (split.after.isNotEmpty()) pieces += block.copy(id = BlockFactory.newId(), items = split.after)
+            val list = s.blocks.toMutableList()
+            list.removeAt(at)
+            list.addAll(at, pieces)
+            s.copy(blocks = list, focusBlockId = paragraph.id, focusCaret = 0)
         }
     }
 

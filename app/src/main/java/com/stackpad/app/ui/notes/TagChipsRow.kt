@@ -38,7 +38,7 @@ fun TagChipsRow(
     ) {
         if (pinned) {
             Icon(
-                AppIcons.PushPin,
+                AppIcons.PushPinFilled,
                 contentDescription = stringResource(R.string.section_pinned),
                 modifier = Modifier.size(16.dp),
                 tint = colors.primary,

@@ -37,6 +37,24 @@ object ListNesting {
     /** One level shallower for the item and the sub-items under it. */
     fun outdent(items: List<ListItem>, index: Int): List<ListItem> = shift(items, index, -1, canOutdent(items, index))
 
+    /** A list cut around one item: what stays above it, the item itself and what follows it. */
+    data class Unlisted(val before: List<ListItem>, val item: ListItem, val after: List<ListItem>)
+
+    /**
+     * Takes the item at [index] out of the list. The items after it become a list of their own, so
+     * their first item is moved to the top level and no item is nested deeper than the one above it.
+     */
+    fun unlist(items: List<ListItem>, index: Int): Unlisted? {
+        val item = items.getOrNull(index) ?: return null
+        var above = -1
+        val after = items.drop(index + 1).map {
+            val indent = minOf(it.indent, above + 1)
+            above = indent
+            it.copy(indent = indent)
+        }
+        return Unlisted(items.take(index), item, after)
+    }
+
     private fun subtreeEnd(items: List<ListItem>, index: Int): Int {
         var end = index + 1
         while (end < items.size && items[end].indent > items[index].indent) end++

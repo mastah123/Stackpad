@@ -76,6 +76,7 @@ fun EditorBlockItem(
             onEdit = { transform -> viewModel.edit<ListBlock>(id, transform) },
             onOpenUrl = onOpenUrl,
             onRemove = onRemove,
+            onUnlist = { itemId -> viewModel.unlistItem(id, itemId) },
             modifier = modifier,
         )
 

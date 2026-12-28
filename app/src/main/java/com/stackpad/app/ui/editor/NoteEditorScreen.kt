@@ -398,7 +398,7 @@ private fun NoteEditorContent(
                     }
                     IconButton(onClick = viewModel::togglePin) {
                         Icon(
-                            imageVector = if (state.pinned) AppIcons.PushPin else AppIcons.PushPin,
+                            imageVector = if (state.pinned) AppIcons.PushPinFilled else AppIcons.PushPin,
                             contentDescription = stringResource(if (state.pinned) R.string.cd_unpin else R.string.cd_pin),
                             tint = if (state.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
