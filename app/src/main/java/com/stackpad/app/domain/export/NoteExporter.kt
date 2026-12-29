@@ -43,22 +43,47 @@ object NoteExporter {
      */
     fun export(note: Note, format: ExportFormat, imagePath: ((ImageBlock) -> String?)? = null): String {
         val markdown = format == ExportFormat.MARKDOWN
-        val parts = ArrayList<Pair<String, Boolean>>() // text, isPlainTextLine
+        val parts = ArrayList<Part>()
 
         if (note.title.isNotBlank()) {
-            parts += (if (markdown) "# ${note.title.trim()}" else note.title.trim()) to false
+            parts += Part(if (markdown) "# ${note.title.trim()}" else note.title.trim(), Kind.OTHER)
         }
-        TextRuns.expand(note.blocks).filterNot { it.isBlank() }.forEach { block ->
-            parts += render(block, markdown, imagePath) to (block is TextBlock && !markdown)
+        TextRuns.expand(note.blocks).forEach { block ->
+            when {
+                // Markdown keeps an empty line of the note as a blank line; plain text has always dropped them.
+                markdown && block is TextBlock && block.text.isBlank() -> parts += Part("", Kind.GAP)
+                block.isBlank() -> Unit
+                else -> {
+                    // In Markdown only a normal line joins the line above it; a heading stands apart.
+                    val joinsLines = if (markdown) block is TextBlock && block.level == TextLevel.PARAGRAPH else block is TextBlock
+                    parts += Part(render(block, markdown, imagePath), if (joinsLines) Kind.LINE else Kind.OTHER)
+                }
+            }
         }
 
+        // Lines of one paragraph stay together (a hard break in Markdown); everything else is a paragraph of its own.
+        val lineBreak = if (markdown) "  \n" else "\n"
         val out = StringBuilder()
-        parts.forEachIndexed { index, (text, isLine) ->
-            if (index > 0) out.append(if (isLine && parts[index - 1].second) "\n" else "\n\n")
-            out.append(text)
+        var previous: Part? = null
+        var gap = false
+        for (part in parts) {
+            if (part.kind == Kind.GAP) {
+                if (previous != null) gap = true
+                continue
+            }
+            if (previous != null) {
+                out.append(if (!gap && part.kind == Kind.LINE && previous.kind == Kind.LINE) lineBreak else "\n\n")
+            }
+            out.append(part.text)
+            previous = part
+            gap = false
         }
         return out.toString().trim()
     }
+
+    private enum class Kind { LINE, OTHER, GAP }
+
+    private class Part(val text: String, val kind: Kind)
 
     private fun render(block: Block, markdown: Boolean, imagePath: ((ImageBlock) -> String?)?): String = when (block) {
         is TextBlock -> renderText(block, markdown)

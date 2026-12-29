@@ -9,7 +9,7 @@ import com.stackpad.app.data.model.TextLevel
 /**
  * Turns Markdown (also Obsidian and Notion exports) into note blocks: headings, bold/italic,
  * bullet, numbered and task lists, quotes, code, tables, rules, links and images. Anything it does
- * not know is kept as plain text.
+ * not know is kept as plain text. A blank line between two paragraphs is kept as an empty line.
  */
 object MarkdownParser {
 
@@ -35,6 +35,7 @@ object MarkdownParser {
         var lastItemIsTask = false
         val levelStack = ArrayList<Int>() // indentation widths of the open list levels
         var hasItem = false
+        var gap = false // the line before this one was blank
 
         fun flushParagraph() {
             if (paragraph.isEmpty()) return
@@ -45,6 +46,8 @@ object MarkdownParser {
         var i = start
         while (i < lines.size) {
             val line = lines[i]
+            val afterBlank = gap
+            gap = line.isBlank()
             when {
                 fence.containsMatchIn(line) -> {
                     flushParagraph()
@@ -129,6 +132,8 @@ object MarkdownParser {
                 else -> {
                     hasItem = false
                     levelStack.clear()
+                    // Two paragraphs with a blank line between them keep that blank line; headings, lists and the like do not need one.
+                    if (paragraph.isEmpty() && afterBlank && assembler.endsWithParagraph) assembler.blankLine()
                     paragraph += line.trimEnd()
                 }
             }

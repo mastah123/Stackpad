@@ -140,7 +140,7 @@ class TextRunsTest {
             items,
         )
         val note = com.stackpad.app.data.model.Note("n", "", listOf(run), false, 0, 0)
-        assertEquals("## Head\n\nbody\n\nmore", com.stackpad.app.domain.export.NoteExporter.export(note, com.stackpad.app.domain.export.ExportFormat.MARKDOWN))
+        assertEquals("## Head\n\nbody  \nmore", com.stackpad.app.domain.export.NoteExporter.export(note, com.stackpad.app.domain.export.ExportFormat.MARKDOWN))
         assertEquals("Head\nbody\nmore", com.stackpad.app.domain.export.NoteExporter.export(note, com.stackpad.app.domain.export.ExportFormat.PLAIN))
     }
 }

@@ -154,6 +154,6 @@ class NoteExporterTest {
             listOf(TextBlock("t1", text = "one"), TextBlock("t2", text = "two")),
             ExportFormat.MARKDOWN,
         )
-        assertEquals("one\n\ntwo", text)
+        assertEquals("one  \ntwo", text)
     }
 }

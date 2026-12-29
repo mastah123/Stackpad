@@ -15,6 +15,7 @@ import com.stackpad.app.data.model.Note
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.NoteVersion
 import com.stackpad.app.data.model.TextBlock
+import com.stackpad.app.domain.blocks.BlockClipboard
 import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.LineSpacing
@@ -816,7 +817,10 @@ class NoteEditorViewModel(
     fun exportBlocks(ids: Set<String>): String? {
         val chosen = _state.value.blocks.filter { it.id in ids }
         // Markdown keeps lists, quotes, code, headings and bold; pasting it into a Stackpad text block makes the blocks again.
-        return NoteExporter.exportBlocks(chosen, ExportFormat.MARKDOWN).takeIf { it.isNotBlank() }
+        val text = NoteExporter.exportBlocks(chosen, ExportFormat.MARKDOWN).takeIf { it.isNotBlank() }
+        // The blocks themselves are remembered too, so pasting them here or in another note loses nothing Markdown cannot say.
+        if (text != null) BlockClipboard.remember(text, chosen) else BlockClipboard.forget()
+        return text
     }
 
     /** Deletes the selected blocks (the Undo button brings them back). */
@@ -869,7 +873,7 @@ class NoteEditorViewModel(
      */
     fun pasteMarkdown(id: String, at: Int, markdown: String): Boolean {
         val block = _state.value.blocks.firstOrNull { it.id == id } as? TextBlock ?: return false
-        val pasted = MarkdownPaste.blocks(markdown)
+        val pasted = BlockClipboard.blocksFor(markdown) ?: MarkdownPaste.blocks(markdown)
         if (pasted.isEmpty()) return false
         val (before, after) = TextRuns.splitAround(block, at)
         mutate { s ->

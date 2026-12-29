@@ -411,6 +411,15 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Markdown spacing and copying blocks (2.25.0)
+- [ ] Paste `One\n\nTwo\nThree` into a text block: you get "One", an empty line, then "Two" and "Three" on the next line (no empty line between those two).
+- [ ] Paste `# Title\n\nBody\n\n- a\n- b\n\nEnd`: the heading and Body sit on consecutive lines (no empty line), the list is a list, and End follows it with no empty line.
+- [ ] Open a `.md` file with blank lines between paragraphs: the spacing matches the file.
+- [ ] Share a note as Markdown: lines of one paragraph end with two spaces and an empty line in the note is a blank line. Import that file again: the text looks the same as before (no extra empty lines).
+- [ ] Select several blocks (a text block with a colored and highlighted word, a bullet list with a sub-item, a checklist with a due date), tap Copy, then paste into an empty text block (also in another note): the blocks come back with the same colors, highlight, levels and due date.
+- [ ] Copy blocks that include a picture or a recording and paste: you get Markdown (the picture is a placeholder), nothing breaks.
+- [ ] Copy text from another app (such as a chat answer in Markdown) and paste: it still becomes blocks as before.
+
 ### List backspace and pinned icon (2.24.1)
 - [ ] Bullet list with three items: put the caret at the very start of the middle item (it has text) and press Backspace. The item becomes a paragraph with the same text, the caret stays in front of it, the first item is still a list and the third item is a new list.
 - [ ] Same on the first item (no list above) and on the last item (no list below). A one-item list becomes a plain paragraph.

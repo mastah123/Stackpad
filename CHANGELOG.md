@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-28
+
+### Added
+
+- Copying blocks and pasting them keeps everything. After Copy in block selection, pasting into a text block (in this note or another one) brings back the same blocks: text size, fonts, colors, highlights, line spacing, list levels, ticks and due dates. Other apps still get the Markdown. This works until the app is closed; pictures and recordings still paste as Markdown, because their files belong to one note.
+
+### Changed
+
+- Markdown keeps its spacing. A blank line between two paragraphs (in a pasted text or an imported `.md` file) stays as an empty line in the note; several blank lines become one. Headings, lists, quotes and the like need no blank line, so none is added around them.
+- Markdown export writes what the note has: lines of one paragraph are joined with a line break (two trailing spaces, so other readers show them as lines), and an empty line in the note is a blank line. Before, every line became its own paragraph and empty lines were lost, which made a copy that was pasted back look double-spaced. Plain-text export is unchanged.
+
 ## [2.24.1] - 2026-12-28
 
 ### Changed

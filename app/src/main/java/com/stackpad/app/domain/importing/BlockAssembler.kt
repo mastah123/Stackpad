@@ -28,6 +28,16 @@ class BlockAssembler {
 
     val isEmpty: Boolean get() = blocks.isEmpty() && listItems.isEmpty() && tasks.isEmpty()
 
+    /** True when the last block is a normal paragraph, so Markdown's blank line after it can be kept. */
+    val endsWithParagraph: Boolean
+        get() = listItems.isEmpty() && tasks.isEmpty() &&
+            (blocks.lastOrNull() as? TextBlock)?.let { it.level == TextLevel.PARAGRAPH && it.text.isNotEmpty() } == true
+
+    /** An empty line between two paragraphs (joined into the same text block later). */
+    fun blankLine() {
+        blocks += TextBlock(BlockFactory.newId())
+    }
+
     fun text(styled: StyledText, level: TextLevel = TextLevel.PARAGRAPH) {
         if (styled.isBlank) return
         flushLists()
