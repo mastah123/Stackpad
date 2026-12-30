@@ -5,6 +5,8 @@ import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.data.model.Block
 import com.stackpad.app.data.model.ListKind
 import com.stackpad.app.data.model.TextLevel
+import com.stackpad.app.domain.text.HeadingSpans
+import com.stackpad.app.data.model.TextSpan
 
 /**
  * Turns Markdown (also Obsidian and Notion exports) into note blocks: headings, bold/italic,
@@ -119,7 +121,7 @@ object MarkdownParser {
                         lastItemIsTask = true
                     } else {
                         val kind = if (marker.first().isDigit()) ListKind.NUMBERED else ListKind.BULLET
-                        assembler.listItem(kind, inline(rest).text, level)
+                        assembler.listItem(kind, itemText(rest), level)
                         lastItemIsTask = false
                     }
                     hasItem = true
@@ -186,6 +188,16 @@ object MarkdownParser {
     }
 
     /** Inline Markdown to styled text: bold, italic, underline; links become "text (url)". */
+    /** A list item's text with its formatting; `- ## Title` is an item that is a heading. */
+    private fun itemText(rest: String): StyledText {
+        val match = heading.find(rest) ?: return inline(rest)
+        val level = match.groupValues[1].length
+        val styled = inline(match.groupValues[2])
+        if (styled.isBlank) return styled
+        val type = HeadingSpans.typeOf(if (level == 1) TextLevel.H1 else if (level == 2) TextLevel.H2 else TextLevel.H3) ?: return styled
+        return StyledText(styled.text, styled.spans + TextSpan(0, styled.text.length, type))
+    }
+
     fun inline(source: String): StyledText {
         val out = StyledTextBuilder()
         // Math from AI chats ($x^2$, \( ... \)) becomes readable symbols before the Markdown marks are read.

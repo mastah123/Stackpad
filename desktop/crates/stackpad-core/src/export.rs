@@ -262,6 +262,7 @@ mod tests {
             text: text.into(),
             checked,
             indent,
+            spans: Vec::new(),
         }
     }
 

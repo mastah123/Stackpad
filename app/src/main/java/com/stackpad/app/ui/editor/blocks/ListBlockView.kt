@@ -57,7 +57,10 @@ import com.stackpad.app.R
 import com.stackpad.app.data.model.BlockFactory
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.ListItem
+import com.stackpad.app.domain.text.HeadingSpans
 import com.stackpad.app.domain.text.ListNesting
+import com.stackpad.app.domain.text.ListSpans
+import com.stackpad.app.domain.text.SpanEditing
 import com.stackpad.app.ui.components.SmallIconButton
 
 /**
@@ -78,6 +81,7 @@ fun ListBlockView(
     modifier: Modifier = Modifier,
 ) {
     val requesters = remember { HashMap<String, FocusRequester>() }
+    val looks = rememberSpanLooks()
     var pendingFocusId by remember { mutableStateOf<String?>(null) }
 
     // The marker column is as wide as the widest real marker (III. is wider than 1.), so nothing is indented more than needed.
@@ -106,6 +110,7 @@ fun ListBlockView(
                     onOutdent = { onEdit { b -> b.copy(items = ListNesting.outdent(b.items, b.items.indexOfFirst { it.id == item.id })) } },
                     markerWidth = markerWidth,
                     item = item,
+                    looks = looks,
                     onToggleChecked = {
                         onEdit { b -> b.copy(items = b.items.map { if (it.id == item.id) it.copy(checked = !it.checked) else it }) }
                     },
@@ -113,7 +118,12 @@ fun ListBlockView(
                     onOpenUrl = onOpenUrl,
                     onFocused = onBlockFocused,
                     onTextChange = { text ->
-                        onEdit { b -> b.copy(items = b.items.map { if (it.id == item.id) it.copy(text = text) else it }) }
+                        onEdit { b ->
+                            b.copy(items = b.items.map {
+                                // Formatting (headings, bold, ...) stays on the same letters while the text changes.
+                                if (it.id == item.id) it.copy(text = text, spans = SpanEditing.adjustForEdit(it.spans, it.text, text)) else it
+                            })
+                        }
                     },
                     onSplit = { before, after ->
                         val newItem = ListItem(BlockFactory.newId(), after, indent = item.indent)
@@ -124,8 +134,10 @@ fun ListBlockView(
                                 b
                             } else {
                                 val updated = b.items.toMutableList()
-                                updated[at] = updated[at].copy(text = before)
-                                updated.add(at + 1, newItem)
+                                val current = updated[at]
+                                val (headSpans, tailSpans) = ListSpans.split(current.text, current.spans, before, after)
+                                updated[at] = current.copy(text = before, spans = headSpans)
+                                updated.add(at + 1, newItem.copy(spans = tailSpans))
                                 b.copy(items = updated)
                             }
                         }
@@ -168,6 +180,7 @@ private fun ListItemRow(
     marker: String,
     markerWidth: Dp,
     item: ListItem,
+    looks: SpanLooks,
     canIndent: Boolean,
     canOutdent: Boolean,
     onIndent: () -> Unit,
@@ -187,6 +200,14 @@ private fun ListItemRow(
         color = if (tickable && item.checked) colors.onSurfaceVariant else colors.onSurface,
         textDecoration = if (tickable && item.checked) TextDecoration.LineThrough else TextDecoration.None,
     )
+    // A heading item's first line is taller than a body line, so its marker sits on that taller line.
+    val firstLineHeight = item.spans
+        .firstOrNull { it.start == 0 && HeadingSpans.isHeading(it.type) }
+        ?.let { looks.headingLineHeights[it.type] }
+        ?: textStyle.lineHeight
+    val transformation = remember(item.spans, colors.primary, looks) {
+        RichTextTransformation(item.spans, colors.primary, looks.styles, looks.lineHeights, looks.headingLineHeights)
+    }
     var focused by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     var value by remember(item.id) {
@@ -202,7 +223,7 @@ private fun ListItemRow(
             Box(
                 modifier = Modifier
                     .width(markerWidth)
-                    .height(with(LocalDensity.current) { textStyle.lineHeight.toDp() })
+                    .height(with(LocalDensity.current) { firstLineHeight.toDp() })
                     .toggleable(value = item.checked, role = Role.Checkbox, onValueChange = { onToggleChecked() }),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -217,7 +238,7 @@ private fun ListItemRow(
             BulletMark(
                 kind = kind,
                 color = colors.onSurfaceVariant,
-                lineHeight = with(LocalDensity.current) { textStyle.lineHeight.toDp() },
+                lineHeight = with(LocalDensity.current) { firstLineHeight.toDp() },
                 modifier = Modifier.width(markerWidth).padding(end = 6.dp),
             )
         } else {
@@ -271,7 +292,7 @@ private fun ListItemRow(
                     }
                 },
             textStyle = textStyle,
-            visualTransformation = remember(colors.primary) { RichTextTransformation(emptyList(), colors.primary) },
+            visualTransformation = transformation,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             cursorBrush = SolidColor(colors.primary),
             onTextLayout = { layout = it },

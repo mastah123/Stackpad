@@ -43,6 +43,8 @@ data class ListItem(
     val checked: Boolean = false,
     /** Nesting level: 0 is the top level, up to ListNesting.MAX_INDENT. */
     val indent: Int = 0,
+    /** Formatting of [text] (headings, bold, ...), like the spans of a text block. */
+    val spans: List<TextSpan> = emptyList(),
 )
 
 @Serializable

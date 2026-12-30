@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-28
+
+### Added
+
+- List items keep Markdown formatting. Pasting or importing Markdown such as `- ## Title`, `1. # Big` or `- **bold** and *italic*` makes list items that are headings (H1 to H3; deeper levels become H3) or have bold, italic, underline and strikethrough, and they show that way in the editor (a heading item is bigger and its marker sits on its first line). The formatting follows the letters while you edit, is split when you press Enter in the middle of an item, and stays when Backspace takes an item out of the list. Markdown export writes it back (`- ## Title`). It also copies with the blocks and is saved in backups and sync.
+- PC app: list items carry the same formatting (kept when synced, and kept in place when you edit an item there). The PC app does not show it yet.
+
+### Changed
+
+- Markdown export escapes characters such as `*` and `_` in list items (as it already did in text), so an item like `5 * 3` reads back as typed.
+
+### Not yet
+
+- The Format row does not format a list item yet; the formatting comes from Markdown. Previews and PDF/image exports show list items as plain text.
+
 ## [2.25.0] - 2026-12-28
 
 ### Added

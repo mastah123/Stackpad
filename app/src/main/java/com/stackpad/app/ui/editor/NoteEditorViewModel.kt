@@ -458,7 +458,7 @@ class NoteEditorViewModel(
             val at = s.blocks.indexOfFirst { it.id == blockId }
             val block = s.blocks.getOrNull(at) as? ListBlock ?: return@mutate s
             val split = ListNesting.unlist(block.items, block.items.indexOfFirst { it.id == itemId }) ?: return@mutate s
-            val paragraph = TextBlock(id = BlockFactory.newId(), text = split.item.text)
+            val paragraph = TextBlock(id = BlockFactory.newId(), text = split.item.text, spans = split.item.spans)
             val pieces = mutableListOf<Block>()
             if (split.before.isNotEmpty()) pieces += block.copy(items = split.before)
             pieces += paragraph

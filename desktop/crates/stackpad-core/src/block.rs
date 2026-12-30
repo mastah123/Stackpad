@@ -126,6 +126,9 @@ pub struct ListItem {
     /// Nesting level: 0 is the top level, up to 4.
     #[serde(default)]
     pub indent: u8,
+    /// Formatting of the item's text (headings, bold, ...), like the spans of a text block.
+    #[serde(default)]
+    pub spans: Vec<TextSpan>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

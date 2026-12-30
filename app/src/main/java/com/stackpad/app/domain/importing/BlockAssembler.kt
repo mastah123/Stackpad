@@ -47,12 +47,34 @@ class BlockAssembler {
     fun text(plain: String, level: TextLevel = TextLevel.PARAGRAPH) = text(StyledText(plain.trim()), level)
 
     /** A sub-item ([indent] above 0) joins the open list whatever its marker; with no open list it starts one. */
-    fun listItem(kind: ListKind, text: String, indent: Int = 0) {
-        if (text.isBlank()) return
+    fun listItem(kind: ListKind, text: String, indent: Int = 0) = listItem(kind, StyledText(text), indent)
+
+    /** Like the plain version, and the item keeps its formatting (a heading, bold, ...). */
+    fun listItem(kind: ListKind, styled: StyledText, indent: Int = 0) {
+        if (styled.isBlank) return
+        val item = styled.trimmed()
         val nested = indent > 0 && listKind != null && tasks.isEmpty()
         if (!nested && (tasks.isNotEmpty() || (listKind != null && listKind != kind))) flushLists()
         if (!nested) listKind = kind
-        listItems += ListItem(BlockFactory.newId(), text.trim(), indent = if (nested) minOf(indent, (listItems.lastOrNull()?.indent ?: 0) + 1) else 0)
+        listItems += ListItem(
+            BlockFactory.newId(),
+            item.text,
+            indent = if (nested) minOf(indent, (listItems.lastOrNull()?.indent ?: 0) + 1) else 0,
+            spans = item.spans,
+        )
+    }
+
+    /** The text without surrounding white space, the spans moved along with it. */
+    private fun StyledText.trimmed(): StyledText {
+        val lead = text.length - text.trimStart().length
+        val cut = text.trim()
+        if (cut.length == text.length) return this
+        val end = lead + cut.length
+        return StyledText(cut, spans.mapNotNull { span ->
+            val start = maxOf(span.start, lead) - lead
+            val stop = minOf(span.end, end) - lead
+            if (stop > start) span.copy(start = start, end = stop) else null
+        })
     }
 
     fun task(text: String, checked: Boolean) {

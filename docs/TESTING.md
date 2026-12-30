@@ -411,6 +411,15 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Formatting in list items (2.26.0)
+- [ ] Paste `- ## Title\n- plain\n- **bold** and *italic*` into a text block: a bullet list whose first item is shown as a heading (bigger, the bullet on its first line), the second plain, the third with bold and italic.
+- [ ] Same with `1. # Big`, `- ###### Small` (shows as H3) and a nested `    - ## Sub`.
+- [ ] Type at the start, middle and end of a heading item: the heading stays on the same letters; delete part of it and the rest stays a heading.
+- [ ] Press Enter in the middle of a heading item: both halves are headings. Press Backspace at the start of a heading item: it leaves the list as a heading paragraph.
+- [ ] Copy the list (select the block, Copy) and paste: the headings come back. Share as Markdown: the items read `- ## Title` and open the same way when imported again.
+- [ ] Back up and restore, or sync with the PC app and back: the item formatting is still there. On the PC, editing the text of a formatted item keeps the formatting on the letters that did not change.
+- [ ] Old notes with lists open and look the same.
+
 ### Markdown spacing and copying blocks (2.25.0)
 - [ ] Paste `One\n\nTwo\nThree` into a text block: you get "One", an empty line, then "Two" and "Three" on the next line (no empty line between those two).
 - [ ] Paste `# Title\n\nBody\n\n- a\n- b\n\nEnd`: the heading and Body sit on consecutive lines (no empty line), the list is a list, and End follows it with no empty line.

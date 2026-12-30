@@ -313,7 +313,8 @@ pub fn set_text(note: &mut Note, block: usize, item: i32, text: &str) {
         Block::Prompt(b) => b.text = text.to_string(),
         Block::List(b) => {
             if let Some(i) = b.items.get_mut(item.max(0) as usize) {
-                i.text = text.to_string();
+                let old = std::mem::replace(&mut i.text, text.to_string());
+                fit_spans(&mut i.spans, &old, text);
             }
         }
         Block::Checklist(b) if item == TITLE_ITEM => b.title = text.to_string(),
@@ -353,6 +354,7 @@ pub fn add_item(note: &mut Note, block: usize, id: String) {
                 text: String::new(),
                 checked: false,
                 indent,
+                spans: Vec::new(),
             });
         }
         Some(Block::Checklist(b)) => b.items.push(ChecklistItem {
@@ -419,6 +421,7 @@ pub fn add_block(note: &mut Note, kind: NewBlock, new_id: &mut dyn FnMut() -> St
         text: String::new(),
         checked: false,
         indent: 0,
+        spans: Vec::new(),
     };
     note.blocks.push(match kind {
         NewBlock::Text => Block::Text(TextBlock {

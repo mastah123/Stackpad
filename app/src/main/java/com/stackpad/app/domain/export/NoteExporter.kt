@@ -9,6 +9,8 @@ import com.stackpad.app.data.model.ImageBlock
 import com.stackpad.app.data.model.LinkBlock
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.ListKind
+import com.stackpad.app.domain.text.HeadingSpans
+import com.stackpad.app.data.model.ListItem
 import com.stackpad.app.data.model.Note
 import com.stackpad.app.data.model.PromptBlock
 import com.stackpad.app.data.model.QuoteBlock
@@ -125,9 +127,23 @@ object NoteExporter {
                     else -> labels[index]
                 }
                 // Four spaces per level keep numbered sub-items nested in every Markdown reader.
-                "${"    ".repeat(item.indent)}$marker ${item.text.trim()}"
+                "${"    ".repeat(item.indent)}$marker ${itemText(item, markdown)}"
             }.joinToString("\n")
         }
+
+    /** The item's text; in Markdown also its formatting, a heading as `## `. */
+    private fun itemText(item: ListItem, markdown: Boolean): String {
+        if (!markdown) return item.text.trim()
+        val heading = item.spans.firstOrNull { HeadingSpans.isHeading(it.type) }?.type
+        val prefix = when (heading) {
+            SpanType.H1 -> "# "
+            SpanType.H2 -> "## "
+            SpanType.H3 -> "### "
+            else -> ""
+        }
+        val others = item.spans.filterNot { HeadingSpans.isHeading(it.type) }
+        return prefix + applySpans(item.text, others).trim()
+    }
 
     private fun renderChecklist(block: ChecklistBlock, markdown: Boolean): String {
         val lines = ArrayList<String>()

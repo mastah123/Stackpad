@@ -71,6 +71,7 @@ mod tests {
                     text: "x".into(),
                     checked: false,
                     indent: 0,
+                    spans: Vec::new(),
                 }],
             })],
             pinned: true,
