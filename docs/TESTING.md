@@ -411,6 +411,11 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Groundwork, no visible change (2.26.2)
+- [ ] Open a few old notes (text, lists, checklists, quotes, pictures): they look and edit exactly as before.
+- [ ] Create a note with text and a list, close and reopen it: unchanged. Back up and restore: unchanged.
+- [ ] If you use the PC app: a note saved by this version still opens and syncs there.
+
 ### Heading spacing and deleting in lists (2.26.1)
 - [ ] Type a few normal lines, then an H1 line, an H2 line and an H3 line, one Enter each: the lines are spaced by their own text height (no empty-looking line above, below or between headings). Compare with the normal lines above: the gap before and after a heading is about one heading line, not two.
 - [ ] A long heading that wraps to two lines: the two lines sit close together, like a wrapped paragraph.

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.2] - 2026-12-29
+
+### Internal
+
+- Groundwork for the Word-style editor (step 1 of 5), nothing changes on screen yet. A text block can now hold a format for each of its lines (normal paragraph, bullet, numbered and lettered lists and the other marker styles, task with tick and due date, quote, and a level), stored next to the text as `lines`. Notes saved now carry an empty `lines` list and open the same everywhere, including the PC app, which ignores the field.
+- Helpers that keep the line formats in step with the text (typing, Enter, deleting line breaks, pasting, joining and cutting blocks) and that turn the older list and quote blocks into lines. They are not used by the editor yet; the next step switches bullet and numbered lists over to them.
+
 ## [2.26.1] - 2026-12-28
 
 ### Fixed

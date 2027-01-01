@@ -27,6 +27,29 @@ enum class SpanType {
 @Serializable
 data class TextSpan(val start: Int, val end: Int, val type: SpanType)
 
+/** What one line of a text block is: a normal paragraph, a list item, a task or a quote. */
+@Serializable
+enum class LineKind {
+    PARAGRAPH,
+    BULLET, NUMBERED, LETTERED,
+    BULLET_HOLLOW, BULLET_SQUARE, UPPER_ALPHA, UPPER_ROMAN, LOWER_ROMAN, GREEK,
+    /** A tick box; [LineFormat.checked] says whether it is ticked. */
+    TASK,
+    QUOTE,
+}
+
+/** How one line of a text block is laid out (the paragraph format; the letters are formatted by spans). */
+@Serializable
+data class LineFormat(
+    val kind: LineKind = LineKind.PARAGRAPH,
+    /** Nesting level: 0 is the top level, up to 4. */
+    val indent: Int = 0,
+    /** For a [LineKind.TASK]: ticked or not. */
+    val checked: Boolean = false,
+    /** For a [LineKind.TASK]: due date as an ISO local date (`2026-11-10`), or null. A reminder fires at 9:00 that day. */
+    val dueDate: String? = null,
+)
+
 /** Marker style of a list block. */
 @Serializable
 enum class ListKind {
@@ -75,6 +98,11 @@ data class TextBlock(
     val spans: List<TextSpan> = emptyList(),
     /** Size of the whole block (font, highlight and line spacing are per letter and per line, in [spans]). */
     val size: TextSize = TextSize.NORMAL,
+    /**
+     * The format of each line. Empty means every line is a normal paragraph; otherwise there is exactly
+     * one entry per line (number of line breaks + 1). Keep it in step with [text] (see LineFormats).
+     */
+    val lines: List<LineFormat> = emptyList(),
 ) : Block
 
 @Serializable

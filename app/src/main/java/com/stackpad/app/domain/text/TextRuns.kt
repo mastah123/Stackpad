@@ -32,6 +32,7 @@ object TextRuns {
                 out[out.lastIndex] = last.copy(
                     text = last.text + "\n" + block.text,
                     spans = last.spans + block.spans.map { it.copy(start = it.start + offset, end = it.end + offset) },
+                    lines = LineFormats.join(last.lines, last.text, block.lines, block.text),
                 )
                 moved[block.id] = Moved(last.id, offset)
                 // Blocks already merged into the block that was just extended keep pointing at it.
@@ -72,12 +73,14 @@ object TextRuns {
             val end = minOf(span.end, to)
             if (end > start) span.copy(start = start - from, end = end - from) else null
         },
+        lines = LineFormats.slice(block.lines, block.text, from, to),
     )
 
     /** One single-line block per line, with heading spans turned back into [TextLevel] (for export and previews). */
     fun toLineBlocks(block: TextBlock): List<TextBlock> {
         val levels = HeadingSpans.lineLevels(block.text, block.spans)
         val lines = TextSplitting.splitLines(block.text, block.spans, caret = 0).lines
+        val formats = if (block.lines.isEmpty()) emptyList() else LineFormats.padded(block.lines, block.text)
         return lines.mapIndexed { index, line ->
             val own = levels.getOrElse(index) { TextLevel.PARAGRAPH }
             val legacy = if (index == 0 && own == TextLevel.PARAGRAPH) block.level else own
@@ -86,6 +89,7 @@ object TextRuns {
                 level = legacy,
                 text = line.text,
                 spans = line.spans.filterNot { HeadingSpans.isHeading(it.type) },
+                lines = formats.getOrNull(index)?.let { listOf(it) } ?: emptyList(),
             )
         }
     }
