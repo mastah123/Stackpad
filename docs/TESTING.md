@@ -411,6 +411,14 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Heading spacing and deleting in lists (2.26.1)
+- [ ] Type a few normal lines, then an H1 line, an H2 line and an H3 line, one Enter each: the lines are spaced by their own text height (no empty-looking line above, below or between headings). Compare with the normal lines above: the gap before and after a heading is about one heading line, not two.
+- [ ] A long heading that wraps to two lines: the two lines sit close together, like a wrapped paragraph.
+- [ ] Turn a heading back to normal text (tap H1 again): the spacing returns to the normal line height.
+- [ ] A bullet item that is a heading (paste `- ## Title`): bigger, with its bullet on the first line, and no extra space around it.
+- [ ] Make a list of five items with a few letters each, put the caret at the end of the last one and hold Backspace: it deletes the letters, then the empty item, then the letters of the item above, and so on, without letting go. A sub-item first moves out one level, then goes on the same way. The last item left empty removes the list.
+- [ ] Tick state and level of the item above are kept when you delete an empty item below it (checkbox list: a ticked item above stays ticked).
+
 ### Formatting in list items (2.26.0)
 - [ ] Paste `- ## Title\n- plain\n- **bold** and *italic*` into a text block: a bullet list whose first item is shown as a heading (bigger, the bullet on its first line), the second plain, the third with bold and italic.
 - [ ] Same with `1. # Big`, `- ###### Small` (shows as H3) and a nested `    - ## Sub`.

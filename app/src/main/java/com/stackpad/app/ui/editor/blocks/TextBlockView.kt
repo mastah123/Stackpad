@@ -33,9 +33,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.domain.text.FormatSpans
+import com.stackpad.app.domain.text.HeadingSpans
 import com.stackpad.app.domain.text.LatexSymbols
 import com.stackpad.app.domain.text.MarkdownPaste
 import com.stackpad.app.domain.text.ScriptMode
@@ -116,23 +118,18 @@ fun TextBlockView(
             spacing.multiplier?.let { type to it.em }
         }.toMap()
     }
-    val headingLineHeights = remember(typography) {
-        mapOf(
-            SpanType.H1 to TextLevel.H1.textStyle(typography).lineHeight,
-            SpanType.H2 to TextLevel.H2.textStyle(typography).lineHeight,
-            SpanType.H3 to TextLevel.H3.textStyle(typography).lineHeight,
-        )
-    }
     val transformation = remember(block.spans, colors.primary, spanStyles) {
-        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights, headingLineHeights)
+        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights)
     }
-    // Body lines have the body line height (scaled with the text size); heading lines get their own through the transformation.
+    // Body lines have the body line height (scaled with the text size). A block with a heading lets the font decide
+    // instead, so each line is as tall as its own text: a heading is no more spaced out than a normal line.
     val baseStyle = TextLevel.PARAGRAPH.textStyle(typography)
     val fontSize = baseStyle.fontSize * block.size.scale
+    val hasHeading = block.spans.any { HeadingSpans.isHeading(it.type) }
     val textStyle = baseStyle.copy(
         color = colors.onSurface,
         fontSize = fontSize,
-        lineHeight = baseStyle.lineHeight * block.size.scale,
+        lineHeight = if (hasHeading) TextUnit.Unspecified else baseStyle.lineHeight * block.size.scale,
     )
 
     BasicTextField(

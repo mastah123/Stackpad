@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-28
+
+### Fixed
+
+- Headings (H1, H2, H3) no longer leave an extra empty line around them. A heading's lines were put in paragraphs of their own, and every line break next to such a paragraph then showed as an extra blank line (two headings in a row were about three times as far apart as normal lines). Headings are now just a bigger font: a text block (or list item) with a heading lets the font set its line height, so a heading line is exactly as tall as its text and the spacing between lines is normal.
+- Holding Backspace in a list keeps on deleting. When Backspace is pressed in an empty list item, the item above now moves down into the empty one (its text, level and tick) instead of focus jumping to a different text field, so the keyboard's key repeat is not interrupted. List rows are also keyed by item, so focus stays with the item you are editing when items above it change.
+
+### Known
+
+- The Line height options (Small, Large, Huge) still put each line in its own paragraph and can show extra space between lines; heading lines are not affected by them.
+
 ## [2.26.0] - 2026-12-28
 
 ### Added

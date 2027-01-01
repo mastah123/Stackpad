@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stackpad.app.R
@@ -101,6 +103,8 @@ fun ListBlockView(
     run {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             block.items.forEachIndexed { index, item ->
+              // Keyed by id so a row keeps its text field (and the keyboard's connection to it) when items above it go.
+              key(item.id) {
                 ListItemRow(
                     kind = block.kind,
                     marker = labels[index],
@@ -146,8 +150,20 @@ fun ListBlockView(
                     onBackspaceWhenEmpty = {
                         if (block.items.size <= 1) {
                             onRemove()
+                        } else if (index > 0) {
+                            // The empty item takes the place of the one above (its text, level and tick). The field that
+                            // has focus stays the same one, so holding Backspace keeps on deleting up the list.
+                            onEdit { b ->
+                                val at = b.items.indexOfFirst { it.id == item.id }
+                                if (at <= 0) {
+                                    b
+                                } else {
+                                    val above = b.items[at - 1]
+                                    val moved = b.items[at].copy(text = above.text, spans = above.spans, indent = above.indent, checked = above.checked)
+                                    b.copy(items = b.items.take(at - 1) + moved + b.items.drop(at + 1))
+                                }
+                            }
                         } else {
-                            pendingFocusId = block.items.getOrNull(index - 1)?.id
                             onEdit { b -> b.copy(items = b.items.filterNot { it.id == item.id }) }
                         }
                     },
@@ -155,6 +171,7 @@ fun ListBlockView(
                 DisposableEffect(item.id) {
                     onDispose { requesters.remove(item.id) }
                 }
+              }
             }
         }
     }
@@ -205,8 +222,10 @@ private fun ListItemRow(
         .firstOrNull { it.start == 0 && HeadingSpans.isHeading(it.type) }
         ?.let { looks.headingLineHeights[it.type] }
         ?: textStyle.lineHeight
+    // A heading item lets the font decide its line height, like a heading in a text block.
+    val fieldStyle = if (item.spans.any { HeadingSpans.isHeading(it.type) }) textStyle.copy(lineHeight = TextUnit.Unspecified) else textStyle
     val transformation = remember(item.spans, colors.primary, looks) {
-        RichTextTransformation(item.spans, colors.primary, looks.styles, looks.lineHeights, looks.headingLineHeights)
+        RichTextTransformation(item.spans, colors.primary, looks.styles, looks.lineHeights)
     }
     var focused by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
@@ -291,7 +310,7 @@ private fun ListItemRow(
                         false
                     }
                 },
-            textStyle = textStyle,
+            textStyle = fieldStyle,
             visualTransformation = transformation,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             cursorBrush = SolidColor(colors.primary),
