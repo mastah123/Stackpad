@@ -411,6 +411,18 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Tick boxes and quotes inside the text (2.28.0)
+- [ ] Open a note with a tick-box list (some ticked) and a quote: they look right (box in front, ticked ones filled with a check and struck through, quote in italics with a bar at the left).
+- [ ] Tap the box of an item: it ticks; the text is struck through. Tap again: unticked. Tapping the text itself only places the cursor.
+- [ ] Add a tick-box list from Add, Checklist, Checkbox list. Type an item, press Enter: a new empty (unticked) box appears. Enter on the empty box ends the list.
+- [ ] Press Backspace at the start of a tick-box line: the box goes and the word stays; again: the word joins the line above. Tab / Indent moves a box one level in; a ticked box keeps its tick.
+- [ ] Select text from a paragraph across a tick-box line and a quote line and delete, copy and paste: it works; the boxes and the quote bar come along when pasted.
+- [ ] Type or paste a quote, make it two lines: one long bar. Enter on the empty quote line ends it.
+- [ ] Bold, color and highlight some words in a tick-box line and in a quote: they show.
+- [ ] Add a Task list (with a date): it is still its own block and its reminder still fires.
+- [ ] Share as Markdown, plain text, PDF or image: tick boxes show as `- [x]` / `- [ ]` and quotes as quotes.
+- [ ] Undo after ticking a box.
+
 ### Lists inside the text (2.27.0)
 - [ ] Open a note that has a bullet list and a numbered list: they look as before (markers in front of the text, text indented, long items wrap under their own text, not under the marker).
 - [ ] Tap at the end of a bullet item and press Enter: a new bullet appears below. Type a word. Press Enter on the empty bullet: the bullet disappears and the line becomes normal text, no extra line.

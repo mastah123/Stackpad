@@ -20,6 +20,7 @@ import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.domain.text.ListTyping
 import com.stackpad.app.domain.text.LineFormats
 import com.stackpad.app.data.model.LineFormat
+import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.LineSpacing
 import com.stackpad.app.data.model.LinkBlock
@@ -457,6 +458,14 @@ class NoteEditorViewModel(
         edit<TextBlock>(id) { it.copy(lines = LineFormats.compact(lines)) }
     }
 
+    /** Ticks or unticks the task on line [lineIndex] of text block [id]. */
+    fun toggleTask(id: String, lineIndex: Int) {
+        val block = _state.value.blocks.firstOrNull { it.id == id } as? TextBlock ?: return
+        val format = LineFormats.padded(block.lines, block.text).getOrNull(lineIndex) ?: return
+        if (format.kind != LineKind.TASK) return
+        edit<TextBlock>(id) { it.copy(lines = LineFormats.replaceLine(it.lines, it.text, lineIndex, format.copy(checked = !format.checked))) }
+    }
+
     /** Moves the list lines touched by `[start, end]` of text block [id] by [delta] levels. True when something moved. */
     fun changeIndent(id: String, start: Int, end: Int, delta: Int): Boolean {
         val block = _state.value.blocks.firstOrNull { it.id == id } as? TextBlock ?: return false
@@ -502,7 +511,7 @@ class NoteEditorViewModel(
         val block = blocks.getOrNull(index) as? TextBlock ?: return
         // On a list line the first Backspace takes the bullet away (one level up when nested) and keeps the text.
         val firstLine = block.lines.firstOrNull()
-        if (firstLine != null && LineFormats.isList(firstLine.kind)) {
+        if (firstLine != null && LineFormats.isFormatted(firstLine.kind)) {
             val rest = LineFormats.padded(block.lines, block.text).drop(1)
             edit<TextBlock>(id) { it.copy(lines = LineFormats.compact(listOf(ListTyping.stepOut(firstLine)) + rest)) }
             return

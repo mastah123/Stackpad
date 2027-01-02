@@ -28,6 +28,7 @@ class ListLinesTest {
     private val sub = LineFormat(LineKind.BULLET, indent = 1)
     private val numbered = LineFormat(LineKind.NUMBERED)
     private val plain = LineFormat()
+    private val quote = LineFormat(LineKind.QUOTE)
 
     // ---- Enter and Backspace on list lines
 
@@ -125,9 +126,57 @@ class ListLinesTest {
         assertEquals(listOf(plain, bullet, sub, plain), merged.lines)
     }
 
-    @Test fun tickBoxListsStayBlocks() {
-        val list = ListBlock("l", ListKind.CHECKBOX, listOf(ListItem("1", "x")))
+    @Test fun tickBoxListsBecomeTaskLines() {
+        val list = ListBlock("l", ListKind.CHECKBOX, listOf(ListItem("1", "x", checked = true), ListItem("2", "y")))
+        val block = TextRuns.normalize(listOf(list)).blocks.single() as TextBlock
+        assertEquals("x\ny", block.text)
+        assertEquals(listOf(LineFormat(LineKind.TASK, checked = true), LineFormat(LineKind.TASK)), block.lines)
+    }
+
+    @Test fun quotesBecomeQuoteLinesInTheTextAround() {
+        val blocks = listOf(TextBlock("a", text = "before"), QuoteBlock("q", "wise\nwords"), TextBlock("b", text = "after"))
+        val block = TextRuns.normalize(blocks).blocks.single() as TextBlock
+        assertEquals("before\nwise\nwords\nafter", block.text)
+        assertEquals(listOf(plain, quote, quote, plain), block.lines)
+    }
+
+    @Test fun theTaskListWithDueDatesStaysABlock() {
+        val list = com.stackpad.app.data.model.ChecklistBlock("c", items = listOf(com.stackpad.app.data.model.ChecklistItem("1", "x", dueDate = "2026-12-30")))
         assertEquals(listOf(list), TextRuns.normalize(listOf(list)).blocks)
+    }
+
+    @Test fun tasksGoBackToATickBoxListForExport() {
+        val block = TextBlock("t", text = "a\nb", lines = listOf(LineFormat(LineKind.TASK, checked = true), LineFormat(LineKind.TASK)))
+        val list = LineConversion.toLegacy(block).single() as ListBlock
+        assertEquals(ListKind.CHECKBOX, list.kind)
+        assertEquals(listOf(true, false), list.items.map { it.checked })
+        val md = NoteExporter.export(Note("n", "", listOf(block), false, 0, 0), ExportFormat.MARKDOWN)
+        assertEquals("- [x] a\n- [ ] b", md)
+    }
+
+    // ---- Tasks and quotes follow the same Enter / Backspace / Tab rules
+
+    @Test fun enterOnAnEmptyTaskEndsTheTasks() {
+        val task = LineFormat(LineKind.TASK)
+        val outcome = ListTyping.interpret("a\n", listOf(task, task), "a\n\n", caret = 3)!!
+        assertEquals(listOf(task, plain), outcome.lines)
+    }
+
+    @Test fun backspaceAtTheStartOfAQuoteLineRemovesTheBar() {
+        val outcome = ListTyping.interpret("a\nb", listOf(plain, quote), "ab", caret = 1)!!
+        assertEquals(emptyList<LineFormat>(), outcome.lines)
+        assertEquals("a\nb", outcome.text)
+    }
+
+    @Test fun aNewTaskLineIsNotTicked() {
+        val done = LineFormat(LineKind.TASK, checked = true)
+        assertEquals(listOf(done, LineFormat(LineKind.TASK)), LineFormats.adjust(listOf(done), "a", "a\n", caret = 2))
+    }
+
+    @Test fun tasksCanBeIndentButQuotesCannot() {
+        val task = LineFormat(LineKind.TASK)
+        assertEquals(listOf(task, LineFormat(LineKind.TASK, indent = 1)), LineFormats.changeIndent(listOf(task, task), "a\nb", 2, 2, 1))
+        assertNull(LineFormats.changeIndent(listOf(quote, quote), "a\nb", 2, 2, 1))
     }
 
     @Test fun normalizingTwiceChangesNothing() {

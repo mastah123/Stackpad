@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.domain.text.ListTyping
 import com.stackpad.app.domain.text.ListMarkers
 import com.stackpad.app.domain.text.LineFormats
@@ -79,6 +80,8 @@ fun TextBlockView(
     onBackspaceAtStart: () -> Unit,
     /** New formats for the lines (Enter or Backspace on a list line changes the list, not the text). */
     onLinesChange: (List<LineFormat>) -> Unit,
+    /** A tap on the tick box of the task on this line. */
+    onToggleTask: (lineIndex: Int) -> Unit,
     /** Tab / Shift+Tab: moves the selected list lines one level. True when it did something. */
     onIndent: (start: Int, end: Int, delta: Int) -> Boolean,
     onOpenUrl: (String) -> Unit,
@@ -132,7 +135,7 @@ fun TextBlockView(
         }.toMap()
     }
     val transformation = remember(block.spans, block.lines, colors.primary, spanStyles) {
-        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights, block.lines)
+        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights, block.lines, colors.onSurfaceVariant)
     }
     // Body lines have the body line height (scaled with the text size). A block with a heading lets the font decide
     // instead, so each line is as tall as its own text: a heading is no more spaced out than a normal line.
@@ -186,6 +189,28 @@ fun TextBlockView(
                 focused = state.isFocused
                 if (state.isFocused) onSelectionChange(value.selection.min, value.selection.max)
             }
+            .then(
+                if (block.lines.any { it.kind == LineKind.TASK }) {
+                    // A tap on a tick box ticks it; the text field never sees that touch.
+                    Modifier.pointerInput(block.text, block.lines) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val result = layout ?: return@awaitEachGesture
+                            val hit = lineSpots(block.text, LineFormats.padded(block.lines, block.text)).firstOrNull { spot ->
+                                spot.format.kind == LineKind.TASK && taskBox(spot, result).inflate(10.dp.toPx()).contains(down.position)
+                            } ?: return@awaitEachGesture
+                            down.consume()
+                            val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                            if (up != null) {
+                                up.consume()
+                                onToggleTask(hit.index)
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .onPreviewKeyEvent { event ->
                 if (event.key == Key.Tab && event.type == KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent onIndent(value.selection.min, value.selection.max, if (event.isShiftPressed) -1 else 1)
@@ -210,22 +235,17 @@ fun TextBlockView(
             Box(
                 modifier = Modifier.drawBehind {
                     val result = layout ?: return@drawBehind
-                    if (markers.none { it != null }) return@drawBehind
-                    // Each list line's marker sits just before its text, on the first row of the line.
-                    val indentPx = LIST_INDENT.toPx()
-                    val gapPx = 6.dp.toPx()
-                    var start = 0
-                    block.text.split('\n').forEachIndexed { index, row ->
-                        val label = markers.getOrNull(index)
-                        if (label != null) {
-                            val row0 = result.getLineForOffset(start.coerceAtMost(result.layoutInput.text.length))
-                            val measured = textMeasurer.measure(label, markerStyle)
-                            val x = indentPx * (lineFormats[index].indent + 1) - gapPx - measured.size.width
-                            val y = result.getLineBaseline(row0) - measured.firstBaseline
-                            drawText(measured, topLeft = Offset(x, y))
-                        }
-                        start += row.length + 1
-                    }
+                    if (block.lines.none { it.kind != LineKind.PARAGRAPH }) return@drawBehind
+                    drawLineDecorations(
+                        spots = lineSpots(block.text, lineFormats),
+                        markers = markers,
+                        layout = result,
+                        textMeasurer = textMeasurer,
+                        markerStyle = markerStyle,
+                        boxColor = colors.primary,
+                        checkColor = colors.onPrimary,
+                        barColor = colors.outlineVariant,
+                    )
                 },
             ) {
                 if (value.text.isEmpty() && placeholder != null) {

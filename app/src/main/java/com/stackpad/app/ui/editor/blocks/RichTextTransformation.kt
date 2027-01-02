@@ -18,12 +18,16 @@ import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextSpan
 import com.stackpad.app.domain.text.FormatSpans
 import com.stackpad.app.data.model.LineFormat
+import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.domain.text.HexColors
 import com.stackpad.app.domain.text.LineFormats
 import com.stackpad.app.domain.text.UrlUtils
 
 /** Width of one list level; the text of a list line starts one level in, with its marker just before it. */
 internal val LIST_INDENT = 24.sp
+
+/** Text of a quote line starts this far in, after the bar. */
+internal val QUOTE_INDENT = 16.sp
 
 private const val ZERO_WIDTH = '\u200B'
 
@@ -40,13 +44,15 @@ class RichTextTransformation(
     private val lineHeights: Map<SpanType, TextUnit> = emptyMap(),
     /** Format of each line (bullets, numbers, levels). Empty when no line is a list line. */
     private val lines: List<LineFormat> = emptyList(),
+    /** Color of the text of a ticked task. */
+    private val doneColor: Color = Color.Unspecified,
 ) : VisualTransformation {
 
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         // With list lines every line is a paragraph of its own (so it can be indented); the line breaks are then shown
         // as zero-width marks, because a line break at the end of a paragraph would add an empty line.
-        val paragraphs = lines.any { LineFormats.isList(it.kind) }
+        val paragraphs = lines.any { LineFormats.isFormatted(it.kind) }
         val lastLineEmpty = raw.isEmpty() || raw.endsWith('\n')
         val shown = if (paragraphs) raw.replace('\n', ZERO_WIDTH) + (if (lastLineEmpty) ZERO_WIDTH.toString() else "") else raw
         val styled = buildAnnotatedString {
@@ -105,11 +111,21 @@ class RichTextTransformation(
             val paragraphEnd = if (!isLast) end + 1 else if (lastLineEmpty) end + 1 else end
             if (paragraphEnd > start) {
                 val format = formats[index]
-                val indent = if (LineFormats.isList(format.kind)) LIST_INDENT * (format.indent + 1) else 0.sp
+                val indent = when {
+                    LineFormats.isIndentable(format.kind) -> LIST_INDENT * (format.indent + 1)
+                    format.kind == LineKind.QUOTE -> QUOTE_INDENT
+                    else -> 0.sp
+                }
                 val spacing = spans.firstOrNull {
                     FormatSpans.isLine(it.type) && it.start <= start && it.end > start
                 }?.let { lineHeights[it.type] } ?: TextUnit.Unspecified
                 addStyle(ParagraphStyle(textIndent = TextIndent(indent, indent), lineHeight = spacing), start, paragraphEnd)
+                if (end > start) {
+                    if (format.kind == LineKind.QUOTE) addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+                    if (format.kind == LineKind.TASK && format.checked) {
+                        addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = doneColor), start, end)
+                    }
+                }
             }
             start = end + 1
         }

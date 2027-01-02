@@ -14,11 +14,17 @@ object LineFormats {
     /** A bullet, number or letter line (not a normal paragraph, task or quote). */
     fun isList(kind: LineKind): Boolean = kind != LineKind.PARAGRAPH && kind != LineKind.TASK && kind != LineKind.QUOTE
 
+    /** Lines that go in levels: list lines and tasks. */
+    fun isIndentable(kind: LineKind): Boolean = isList(kind) || kind == LineKind.TASK
+
+    /** Any line that is more than a normal paragraph: Enter on it when empty and Backspace at its start undo it. */
+    fun isFormatted(kind: LineKind): Boolean = kind != LineKind.PARAGRAPH
+
     fun replaceLine(lines: List<LineFormat>, text: String, index: Int, format: LineFormat): List<LineFormat> =
         compact(padded(lines, text).toMutableList().also { it[index] = format })
 
     /**
-     * Moves the list lines touched by `[start, end]` one level by [delta] (a line can go at most one level
+     * Moves the list and task lines touched by `[start, end]` one level by [delta] (a line can go at most one level
      * deeper than the list line above it). Null when nothing changes.
      */
     fun changeIndent(lines: List<LineFormat>, text: String, start: Int, end: Int, delta: Int): List<LineFormat>? {
@@ -29,9 +35,9 @@ object LineFormats {
         var changed = false
         for (i in first..minOf(last, all.lastIndex)) {
             val format = all[i]
-            if (!isList(format.kind)) continue
+            if (!isIndentable(format.kind)) continue
             val above = all.getOrNull(i - 1)
-            val deepest = if (above != null && isList(above.kind)) minOf(MAX_INDENT, above.indent + 1) else 0
+            val deepest = if (above != null && isIndentable(above.kind)) minOf(MAX_INDENT, above.indent + 1) else 0
             val target = (format.indent + delta).coerceIn(0, deepest)
             if (target != format.indent) {
                 all[i] = format.copy(indent = target)

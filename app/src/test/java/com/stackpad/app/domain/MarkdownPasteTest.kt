@@ -3,7 +3,6 @@ package com.stackpad.app.domain
 import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.data.model.ListBlock
 import com.stackpad.app.data.model.ListKind
-import com.stackpad.app.data.model.QuoteBlock
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextBlock
 import com.stackpad.app.data.model.TextSpan
@@ -30,13 +29,15 @@ class MarkdownPasteTest {
 
     @Test fun pastedMarkdownBecomesBlocks() {
         val blocks = MarkdownPaste.blocks("# Title\nSome **bold** text\n\n- one\n- two\n\n> quoted")
-        // The bullets are lines of the text before them; the quote is still a block.
-        assertEquals(2, blocks.size)
+        // The bullets and the quote are lines of the same text.
+        assertEquals(1, blocks.size)
         val text = blocks[0] as TextBlock
-        assertEquals("Title\nSome bold text\none\ntwo", text.text)
+        assertEquals("Title\nSome bold text\none\ntwo\nquoted", text.text)
         assertTrue(TextSpan(0, 5, SpanType.H1) in text.spans)
         assertTrue(TextSpan(11, 15, SpanType.BOLD) in text.spans)
-        assertEquals(listOf(LineKind.PARAGRAPH, LineKind.PARAGRAPH, LineKind.BULLET, LineKind.BULLET), text.lines.map { it.kind })
-        assertTrue(blocks[1] is QuoteBlock)
+        assertEquals(
+            listOf(LineKind.PARAGRAPH, LineKind.PARAGRAPH, LineKind.BULLET, LineKind.BULLET, LineKind.QUOTE),
+            text.lines.map { it.kind },
+        )
     }
 }

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-29
+
+### Changed
+
+- Tick-box lists and quotes are now lines of the text too (step 3 of 5 towards a Word-style editor), like bullets and numbers since 2.27.0.
+- A tick-box line shows a box in front of it. Tap the box to tick it: the box fills and the text is struck through and dimmed. Tap again to untick. Enter starts a new, unticked box. Enter on an empty box ends the list, Backspace at the start of a line takes the box away and keeps the word, Tab and the Indent / Outdent buttons move it one level.
+- A quote line is shown in italics with a bar at its left side, and several quote lines make one long bar. Enter continues the quote, Enter on an empty quote line ends it, Backspace at the start takes the bar away.
+- You can select, copy and delete across tick-box lines, quote lines, bullets and normal paragraphs in one go. The Format row (bold, italic, color, highlight, heading, size, line height) works on all of them.
+- Your tick-box lists and quotes turn into lines when you open the note and are saved that way only when you change it. Sharing, Markdown and plain-text export, PDF/image export and previews show them as before.
+- The task list (Add, Checklist, Task list) with due dates and reminders, and its options to move ticked items down or hide them, is still a block of its own, because its reminders belong to each item. Only the plain tick-box list is now lines.
+- The PC app does not know these lines yet (see 2.27.0).
+
+### Not yet like Word
+
+- The task list with due dates and reminders is still a separate block.
+- The List row adds a new line; it does not turn the line you are on into a list, task or quote. A quote has no card around it any more.
+- Pictures, recordings, tables and the like are still separate blocks, so a selection cannot run across them.
+- One list keeps one marker style on every level; numbering cannot continue after a paragraph in between.
+
 ## [2.27.0] - 2026-12-29
 
 ### Changed

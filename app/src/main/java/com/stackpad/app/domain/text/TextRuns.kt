@@ -3,7 +3,7 @@ package com.stackpad.app.domain.text
 import com.stackpad.app.data.model.Block
 import com.stackpad.app.data.model.BlockFactory
 import com.stackpad.app.data.model.ListBlock
-import com.stackpad.app.data.model.ListKind
+import com.stackpad.app.data.model.QuoteBlock
 import com.stackpad.app.data.model.TextBlock
 import com.stackpad.app.data.model.TextLevel
 import com.stackpad.app.data.model.TextSpan
@@ -29,8 +29,10 @@ object TextRuns {
         for (original in blocks) {
             val block = when (original) {
                 is TextBlock -> withoutLevel(original)
-                // Bullet, number and letter lists are lines of the text around them; tick-box lists stay blocks for now.
-                is ListBlock -> if (original.kind == ListKind.CHECKBOX) original else LineConversion.fromList(original)
+                // Lists (bullets, numbers, letters, tick boxes) and quotes are lines of the text around them. The task list
+                // with due dates and reminders is still a block of its own.
+                is ListBlock -> LineConversion.fromList(original)
+                is QuoteBlock -> LineConversion.fromQuote(original)
                 else -> original
             }
             val last = out.lastOrNull()
