@@ -104,6 +104,9 @@ object TextRuns {
     }
 
     /** [blocks] with every text block expanded by [toLineBlocks]; other blocks are untouched. */
+    /** True for blocks that end up as text: a text block, and the lists and quotes that [normalize] turns into lines. */
+    fun becomesText(block: Block): Boolean = block is TextBlock || block is ListBlock || block is QuoteBlock
+
     fun expand(blocks: List<Block>): List<Block> =
         LineConversion.legacyBlocks(blocks).flatMap { if (it is TextBlock) toLineBlocks(it) else listOf(it) }
 }

@@ -154,6 +154,17 @@ class ListLinesTest {
         assertEquals("- [x] a\n- [ ] b", md)
     }
 
+    @Test fun listsAndQuotesNeedNoEmptyTextBlockAfterThem() {
+        assertTrue(TextRuns.becomesText(TextBlock("t")))
+        assertTrue(TextRuns.becomesText(ListBlock("l", ListKind.BULLET, listOf(ListItem("1")))))
+        assertTrue(TextRuns.becomesText(QuoteBlock("q")))
+        assertTrue(!TextRuns.becomesText(com.stackpad.app.data.model.DividerBlock("d")))
+        // A new list in an empty note is one empty list line, with the caret on it.
+        val block = TextRuns.normalize(listOf(ListBlock("l", ListKind.BULLET, listOf(ListItem("1"))))).blocks.single() as TextBlock
+        assertEquals("", block.text)
+        assertEquals(listOf(bullet), block.lines)
+    }
+
     // ---- Tasks and quotes follow the same Enter / Backspace / Tab rules
 
     @Test fun enterOnAnEmptyTaskEndsTheTasks() {

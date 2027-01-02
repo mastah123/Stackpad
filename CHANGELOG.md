@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.28.1] - 2026-12-29
+
+### Fixed
+
+- Adding a list (or a quote) from the List row put the cursor on an extra empty line under the new bullet instead of on the bullet itself. The editor added an empty text block after the new list, which then joined the list as one more line. A list or quote needs no empty block after it any more, and the cursor goes to the end of the new list line.
+
 ## [2.28.0] - 2026-12-29
 
 ### Changed

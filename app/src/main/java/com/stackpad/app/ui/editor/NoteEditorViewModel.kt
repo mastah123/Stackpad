@@ -19,6 +19,8 @@ import com.stackpad.app.domain.blocks.BlockClipboard
 import com.stackpad.app.domain.text.ListNesting
 import com.stackpad.app.domain.text.ListTyping
 import com.stackpad.app.domain.text.LineFormats
+import com.stackpad.app.data.model.QuoteBlock
+import com.stackpad.app.domain.text.LineConversion
 import com.stackpad.app.data.model.LineFormat
 import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.data.model.ListBlock
@@ -256,7 +258,8 @@ class NoteEditorViewModel(
                     list.add(if (anchorIndex >= 0) anchorIndex + 1 else list.size, block)
                 }
             }
-            if (list.last() !is TextBlock) list.add(BlockFactory.text())
+            // A list or quote becomes lines of the text, so it needs no empty text block after it (that would add an empty line).
+            if (!TextRuns.becomesText(list.last())) list.add(BlockFactory.text())
             s.copy(blocks = list, focusBlockId = block.id, focusCaret = null)
         }
         lastFocusedId = block.id
@@ -900,7 +903,7 @@ class NoteEditorViewModel(
                 Note(
                     id = BlockFactory.newId(),
                     title = "",
-                    blocks = if (chosen.last() is TextBlock) chosen else chosen + BlockFactory.text(),
+                    blocks = if (TextRuns.becomesText(chosen.last())) chosen else chosen + BlockFactory.text(),
                     pinned = false,
                     createdAt = now,
                     updatedAt = now,
@@ -926,7 +929,7 @@ class NoteEditorViewModel(
             val pieces = TextRuns.normalize(listOfNotNull(before) + pasted + listOfNotNull(after)).blocks
             val list = s.blocks.toMutableList()
             list.removeAt(index)
-            list.addAll(index, if (pieces.last() is TextBlock) pieces else pieces + BlockFactory.text())
+            list.addAll(index, if (TextRuns.becomesText(pieces.last())) pieces else pieces + BlockFactory.text())
             s.copy(blocks = list, focusBlockId = null, focusCaret = null)
         }
         return true
@@ -975,10 +978,19 @@ class NoteEditorViewModel(
         val focus = state.focusBlockId?.let { joined.moved[it] }
         lastFocusedId = lastFocusedId?.let { joined.moved[it]?.into ?: it }
         if (_activeText.value?.blockId?.let { it in joined.moved } == true) _activeText.value = null
+        // A list or quote that became lines at the start of a run: the caret goes to the end of its own lines,
+        // not to the end of the text that was joined behind it.
+        val ownEnd = state.focusBlockId?.takeIf { focus == null && state.focusCaret == null }?.let { id ->
+            when (val own = state.blocks.firstOrNull { it.id == id }) {
+                is ListBlock -> LineConversion.fromList(own).text.length
+                is QuoteBlock -> own.text.length
+                else -> null
+            }
+        }
         return state.copy(
             blocks = joined.blocks,
             focusBlockId = focus?.into ?: state.focusBlockId,
-            focusCaret = if (focus != null) focus.offset + (state.focusCaret ?: 0) else state.focusCaret,
+            focusCaret = if (focus != null) focus.offset + (state.focusCaret ?: 0) else state.focusCaret ?: ownEnd,
         )
     }
 

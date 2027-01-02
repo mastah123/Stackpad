@@ -411,6 +411,12 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Adding a list (2.28.1)
+- [ ] In a new empty note, tap List and choose a bullet: one bullet appears and the cursor is next to it, on the same line (no empty line below). Type a word, press Enter: a second bullet.
+- [ ] Same for a numbered list, a tick-box list, and a quote (Add, Quote): the cursor is on the new line.
+- [ ] In the middle of a paragraph, add a list: text before, the list line with the cursor, text after.
+- [ ] At the very start of a note that has text, add a list: the list line comes first and the cursor is on it, not at the end of the text.
+
 ### Tick boxes and quotes inside the text (2.28.0)
 - [ ] Open a note with a tick-box list (some ticked) and a quote: they look right (box in front, ticked ones filled with a check and struck through, quote in italics with a bar at the left).
 - [ ] Tap the box of an item: it ticks; the text is struck through. Tap again: unticked. Tapping the text itself only places the cursor.
