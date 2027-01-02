@@ -2,6 +2,8 @@ package com.stackpad.app.domain.text
 
 import com.stackpad.app.data.model.Block
 import com.stackpad.app.data.model.BlockFactory
+import com.stackpad.app.data.model.ListBlock
+import com.stackpad.app.data.model.ListKind
 import com.stackpad.app.data.model.TextBlock
 import com.stackpad.app.data.model.TextLevel
 import com.stackpad.app.data.model.TextSpan
@@ -25,7 +27,12 @@ object TextRuns {
         val out = ArrayList<Block>()
         val moved = LinkedHashMap<String, Moved>()
         for (original in blocks) {
-            val block = (original as? TextBlock)?.let(::withoutLevel) ?: original
+            val block = when (original) {
+                is TextBlock -> withoutLevel(original)
+                // Bullet, number and letter lists are lines of the text around them; tick-box lists stay blocks for now.
+                is ListBlock -> if (original.kind == ListKind.CHECKBOX) original else LineConversion.fromList(original)
+                else -> original
+            }
             val last = out.lastOrNull()
             if (block is TextBlock && last is TextBlock) {
                 val offset = last.text.length + 1
@@ -96,5 +103,5 @@ object TextRuns {
 
     /** [blocks] with every text block expanded by [toLineBlocks]; other blocks are untouched. */
     fun expand(blocks: List<Block>): List<Block> =
-        blocks.flatMap { if (it is TextBlock) toLineBlocks(it) else listOf(it) }
+        LineConversion.legacyBlocks(blocks).flatMap { if (it is TextBlock) toLineBlocks(it) else listOf(it) }
 }

@@ -20,6 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import com.stackpad.app.domain.text.ListTyping
+import com.stackpad.app.domain.text.ListMarkers
+import com.stackpad.app.domain.text.LineFormats
+import com.stackpad.app.data.model.LineFormat
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -68,6 +77,10 @@ fun TextBlockView(
     onTextChange: (text: String, caret: Int) -> Unit,
     onSelectionChange: (start: Int, end: Int) -> Unit,
     onBackspaceAtStart: () -> Unit,
+    /** New formats for the lines (Enter or Backspace on a list line changes the list, not the text). */
+    onLinesChange: (List<LineFormat>) -> Unit,
+    /** Tab / Shift+Tab: moves the selected list lines one level. True when it did something. */
+    onIndent: (start: Int, end: Int, delta: Int) -> Boolean,
     onOpenUrl: (String) -> Unit,
     scriptMode: ScriptMode?,
     onPasteMarkdown: (at: Int, markdown: String) -> Boolean,
@@ -118,8 +131,8 @@ fun TextBlockView(
             spacing.multiplier?.let { type to it.em }
         }.toMap()
     }
-    val transformation = remember(block.spans, colors.primary, spanStyles) {
-        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights)
+    val transformation = remember(block.spans, block.lines, colors.primary, spanStyles) {
+        RichTextTransformation(block.spans, colors.primary, spanStyles, lineHeights, block.lines)
     }
     // Body lines have the body line height (scaled with the text size). A block with a heading lets the font decide
     // instead, so each line is as tall as its own text: a heading is no more spaced out than a normal line.
@@ -132,9 +145,20 @@ fun TextBlockView(
         lineHeight = if (hasHeading) TextUnit.Unspecified else baseStyle.lineHeight * block.size.scale,
     )
 
+    val markers = remember(block.text, block.lines) { ListMarkers.forLines(block.text, block.lines) }
+    val lineFormats = remember(block.text, block.lines) { LineFormats.padded(block.lines, block.text) }
+    val textMeasurer = rememberTextMeasurer()
+    val markerStyle = textStyle.copy(color = colors.onSurfaceVariant, lineHeight = TextUnit.Unspecified)
+
     BasicTextField(
         value = value,
         onValueChange = onChange@{ pasted ->
+            // Enter on an empty list line ends the list; Backspace at the start of a list line takes the bullet away.
+            ListTyping.interpret(value.text, block.lines, pasted.text, pasted.selection.end)?.let { outcome ->
+                value = TextFieldValue(outcome.text, TextRange(outcome.caret))
+                onLinesChange(outcome.lines)
+                return@onChange
+            }
             // Markdown with lists, quotes, headings or code (such as Stackpad's own Copy) becomes blocks.
             MarkdownPaste.pastedPiece(value.text, pasted.text)?.let { (at, piece) ->
                 if (onPasteMarkdown(at, piece)) return@onChange
@@ -163,6 +187,9 @@ fun TextBlockView(
                 if (state.isFocused) onSelectionChange(value.selection.min, value.selection.max)
             }
             .onPreviewKeyEvent { event ->
+                if (event.key == Key.Tab && event.type == KeyEventType.KeyDown) {
+                    return@onPreviewKeyEvent onIndent(value.selection.min, value.selection.max, if (event.isShiftPressed) -1 else 1)
+                }
                 if (event.key == Key.Backspace &&
                     event.type == KeyEventType.KeyDown &&
                     value.selection.collapsed &&
@@ -180,7 +207,27 @@ fun TextBlockView(
         visualTransformation = transformation,
         onTextLayout = { layout = it },
         decorationBox = { innerTextField ->
-            Box {
+            Box(
+                modifier = Modifier.drawBehind {
+                    val result = layout ?: return@drawBehind
+                    if (markers.none { it != null }) return@drawBehind
+                    // Each list line's marker sits just before its text, on the first row of the line.
+                    val indentPx = LIST_INDENT.toPx()
+                    val gapPx = 6.dp.toPx()
+                    var start = 0
+                    block.text.split('\n').forEachIndexed { index, row ->
+                        val label = markers.getOrNull(index)
+                        if (label != null) {
+                            val row0 = result.getLineForOffset(start.coerceAtMost(result.layoutInput.text.length))
+                            val measured = textMeasurer.measure(label, markerStyle)
+                            val x = indentPx * (lineFormats[index].indent + 1) - gapPx - measured.size.width
+                            val y = result.getLineBaseline(row0) - measured.firstBaseline
+                            drawText(measured, topLeft = Offset(x, y))
+                        }
+                        start += row.length + 1
+                    }
+                },
+            ) {
                 if (value.text.isEmpty() && placeholder != null) {
                     Text(
                         text = placeholder,

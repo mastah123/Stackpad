@@ -62,6 +62,8 @@ fun EditorBlockItem(
             onTextChange = { text, caret -> viewModel.onTextChanged(id, text, caret) },
             onSelectionChange = { start, end -> viewModel.onTextSelection(id, start, end) },
             onBackspaceAtStart = { viewModel.onBackspaceAtStart(id) },
+            onLinesChange = { viewModel.setLines(id, it) },
+            onIndent = { start, end, delta -> viewModel.changeIndent(id, start, end, delta) },
             onOpenUrl = onOpenUrl,
             scriptMode = viewModel.scriptMode.collectAsState().value,
             onPasteMarkdown = { at, markdown -> viewModel.pasteMarkdown(id, at, markdown) },

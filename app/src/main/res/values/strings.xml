@@ -44,6 +44,8 @@
     <string name="cd_underline">Underline</string>
     <string name="cd_strikethrough">Strikethrough</string>
     <string name="cd_link_preview">Link preview picture</string>
+    <string name="list_indent">Indent</string>
+    <string name="list_outdent">Outdent</string>
     <string name="cd_indent">Indent item</string>
     <string name="cd_outdent">Outdent item</string>
     <string name="cd_unpin">Unpin note</string>

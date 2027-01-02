@@ -1,6 +1,6 @@
 package com.stackpad.app.domain
 
-import com.stackpad.app.data.model.ListBlock
+import com.stackpad.app.data.model.LineKind
 import com.stackpad.app.data.model.Note
 import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextBlock
@@ -34,11 +34,13 @@ class MarkdownSpacingTest {
     }
 
     @Test fun listsDoNotGetBlankLinesAroundThem() {
-        val blocks = MarkdownPaste.blocks("intro\n\n- x\n- y\n\noutro")
-        assertEquals(3, blocks.size)
-        assertEquals("intro", (blocks[0] as TextBlock).text)
-        assertTrue(blocks[1] is ListBlock)
-        assertEquals("outro", (blocks[2] as TextBlock).text)
+        // The list is part of the text: no empty line before it or after it.
+        val block = MarkdownPaste.blocks("intro\n\n- x\n- y\n\noutro").single() as TextBlock
+        assertEquals("intro\nx\ny\noutro", block.text)
+        assertEquals(
+            listOf(LineKind.PARAGRAPH, LineKind.BULLET, LineKind.BULLET, LineKind.PARAGRAPH),
+            block.lines.map { it.kind },
+        )
     }
 
     @Test fun emptyLineOfTheNoteIsWrittenAsBlankLine() {

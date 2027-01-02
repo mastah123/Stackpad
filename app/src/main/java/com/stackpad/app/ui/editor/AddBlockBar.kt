@@ -72,6 +72,7 @@ fun AddBlockBar(
     onColor: (Int) -> Unit,
     onHighlight: (Int) -> Unit,
     onSpacing: (LineSpacing) -> Unit,
+    onIndent: (Int) -> Unit,
     onInsertSymbol: (String) -> Unit,
     scriptMode: ScriptMode?,
     onToggleScript: (ScriptMode) -> Unit,
@@ -165,6 +166,9 @@ fun AddBlockBar(
                     stringResource(R.string.add_checklist),
                     expanded = styleRow == StyleRow.CHECKLIST,
                 ) { styleRow = if (styleRow == StyleRow.CHECKLIST) null else StyleRow.CHECKLIST }
+                // Moves the bullet, number and letter lines under the cursor one level in or out.
+                OptionButton(AppIcons.FormatIndentDecrease, stringResource(R.string.list_outdent)) { onIndent(-1) }
+                OptionButton(AppIcons.FormatIndentIncrease, stringResource(R.string.list_indent)) { onIndent(1) }
             }
             OptionRow.PLUS -> OptionButtons {
                 OptionButton(

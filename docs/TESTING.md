@@ -411,6 +411,23 @@ Covers: formula evaluator, span editing, URL detection/validation, list markers,
 - [ ] Crop a picture, then open the editor again: the full original picture is shown (not the cropped one); saving applies the new edit to the original. "Restore original" still works.
 - [ ] More space between the "words · created" line and the first text of a note. The add bar shows Add, Text, List, Cards only.
 
+### Lists inside the text (2.27.0)
+- [ ] Open a note that has a bullet list and a numbered list: they look as before (markers in front of the text, text indented, long items wrap under their own text, not under the marker).
+- [ ] Tap at the end of a bullet item and press Enter: a new bullet appears below. Type a word. Press Enter on the empty bullet: the bullet disappears and the line becomes normal text, no extra line.
+- [ ] In a numbered list press Enter twice at the end: the numbers go 1. 2. 3. and the third empty number disappears on the second Enter.
+- [ ] Put the cursor at the very start of a bullet item that has a word and press Backspace: the bullet goes and the word stays on its line. Press Backspace again: the word joins the end of the line above.
+- [ ] Hold Backspace at the end of the last item of a five-item list: it deletes letters, line breaks and the whole list without stopping.
+- [ ] Select from the middle of a normal paragraph above a list to the middle of an item below it, and delete, copy and paste: it works across the lines.
+- [ ] Nested item: press Tab (keyboard) or Indent in the List row: the item moves one level in (a. under 1., or a smaller bullet). Outdent moves it back. The first item cannot be indented. Backspace at the start of a nested item first moves it one level out.
+- [ ] Bold a word in an item, make an item a heading (H2), change its color: the marker sits at the first row of the item and wrapped rows stay indented.
+- [ ] Caret check: type at the end of an empty last bullet, and tap at the start, middle and end of items: the caret is on the right line each time, also on the empty last line.
+- [ ] Add a bullet list from the List row in the middle of a paragraph, and a numbered list right after a bullet list: each is separate; numbers restart at 1.
+- [ ] Paste `- one\n- two\n  - sub` from Markdown: lines with markers and the sub level.
+- [ ] Share as Markdown, as plain text and as PDF/image: the lists look as before. The note card preview shows the list.
+- [ ] Undo after Enter, after Backspace at the start and after Indent: each goes back one step.
+- [ ] Tick-box lists and quotes still work as before.
+- [ ] If you use the PC app: a note with lists opens there and shows the list text. Do not edit it there yet (the bullets would be lost).
+
 ### Groundwork, no visible change (2.26.2)
 - [ ] Open a few old notes (text, lists, checklists, quotes, pictures): they look and edit exactly as before.
 - [ ] Create a note with text and a list, close and reopen it: unchanged. Back up and restore: unchanged.

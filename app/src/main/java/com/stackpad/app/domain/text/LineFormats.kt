@@ -9,6 +9,37 @@ import com.stackpad.app.data.model.LineKind
  */
 object LineFormats {
     val PLAIN = LineFormat()
+    const val MAX_INDENT = 4
+
+    /** A bullet, number or letter line (not a normal paragraph, task or quote). */
+    fun isList(kind: LineKind): Boolean = kind != LineKind.PARAGRAPH && kind != LineKind.TASK && kind != LineKind.QUOTE
+
+    fun replaceLine(lines: List<LineFormat>, text: String, index: Int, format: LineFormat): List<LineFormat> =
+        compact(padded(lines, text).toMutableList().also { it[index] = format })
+
+    /**
+     * Moves the list lines touched by `[start, end]` one level by [delta] (a line can go at most one level
+     * deeper than the list line above it). Null when nothing changes.
+     */
+    fun changeIndent(lines: List<LineFormat>, text: String, start: Int, end: Int, delta: Int): List<LineFormat>? {
+        if (lines.isEmpty()) return null
+        val all = padded(lines, text).toMutableList()
+        val first = lineCount(text.substring(0, start.coerceIn(0, text.length))) - 1
+        val last = lineCount(text.substring(0, end.coerceIn(0, text.length))) - 1
+        var changed = false
+        for (i in first..minOf(last, all.lastIndex)) {
+            val format = all[i]
+            if (!isList(format.kind)) continue
+            val above = all.getOrNull(i - 1)
+            val deepest = if (above != null && isList(above.kind)) minOf(MAX_INDENT, above.indent + 1) else 0
+            val target = (format.indent + delta).coerceIn(0, deepest)
+            if (target != format.indent) {
+                all[i] = format.copy(indent = target)
+                changed = true
+            }
+        }
+        return if (changed) all else null
+    }
 
     fun lineCount(text: String): Int = text.count { it == '\n' } + 1
 

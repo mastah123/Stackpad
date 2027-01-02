@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-29
+
+### Changed
+
+- Bullet, numbered, lettered and roman lists are now lines of the text itself (step 2 of 5 towards a Word-style editor). A list no longer has its own box per item: you can select, copy, cut and delete across list lines and the paragraphs around them in one go, and holding Backspace keeps going up through the list.
+- Enter on a list line starts a new item. Enter on an empty item ends the list (an empty nested item first goes one level up).
+- Backspace at the start of a list item takes the bullet or number away and keeps the word where it is (a nested item first goes one level up). Backspace again joins the line with the one above.
+- Tab and Shift+Tab (keyboard), and the new Indent and Outdent buttons in the List row, move the list lines under the cursor or in the selection one level. A line can go one level deeper than the list line above it.
+- Lists you already have are turned into lines when you open the note, and saved that way only when you change the note. A list you paste or import from Markdown, or add with the List row, becomes lines too.
+- Numbers go on through a list and start again after a normal paragraph. Bold, italic, color, headings and the other Format options work on list lines like on any line. Sharing, Markdown export, PDF/image export and the note previews show these lists as before.
+- The PC app does not know list lines yet: it shows their text without the bullets or numbers, and if a note is saved from the PC the list formatting of that note is lost. Until the PC app is updated, edit notes with lists on the phone only.
+
+### Not yet like Word
+
+- Tick-box lists (checklists) and quotes are still separate blocks.
+- The List row adds a new list line; it does not turn the line you are on into a list item.
+- Pictures, recordings, tables and the like are still separate blocks, so a selection cannot run across them.
+- One list keeps one marker style (1. 2. 3.) on every level; levels do not switch to a. and i. by themselves.
+- Numbering cannot continue after a paragraph in between.
+
 ## [2.26.2] - 2026-12-29
 
 ### Internal

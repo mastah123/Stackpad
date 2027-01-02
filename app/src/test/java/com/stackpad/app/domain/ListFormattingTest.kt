@@ -8,13 +8,13 @@ import com.stackpad.app.data.model.SpanType
 import com.stackpad.app.data.model.TextSpan
 import com.stackpad.app.domain.export.ExportFormat
 import com.stackpad.app.domain.export.NoteExporter
+import com.stackpad.app.domain.importing.MarkdownParser
 import com.stackpad.app.domain.text.ListSpans
-import com.stackpad.app.domain.text.MarkdownPaste
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ListFormattingTest {
-    private fun list(markdown: String) = MarkdownPaste.blocks(markdown).single() as ListBlock
+    private fun list(markdown: String) = MarkdownParser.parse(markdown, asNote = false).blocks.single() as ListBlock
 
     private fun export(block: ListBlock) =
         NoteExporter.export(Note("n", "", listOf(block), false, 0, 0), ExportFormat.MARKDOWN)

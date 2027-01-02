@@ -1,5 +1,6 @@
 package com.stackpad.app.domain.text
 
+import com.stackpad.app.data.model.LineFormat
 import com.stackpad.app.data.model.ListKind
 
 /** True for the three bullet styles. */
@@ -19,6 +20,34 @@ object ListMarkers {
         1000 to "m", 900 to "cm", 500 to "d", 400 to "cd", 100 to "c", 90 to "xc",
         50 to "l", 40 to "xl", 10 to "x", 9 to "ix", 5 to "v", 4 to "iv", 1 to "i",
     )
+
+    /**
+     * The marker of each line of a text block (`•`, `1.`, `a.`, ...), or null for a line that has none. Numbers count
+     * on through a run of the same kind of list and start again after anything else; going back up a level goes on
+     * with that level's count, going down starts a new one.
+     */
+    fun forLines(text: String, lines: List<LineFormat>): List<String?> {
+        if (lines.isEmpty()) return emptyList()
+        val counters = IntArray(LineFormats.MAX_INDENT + 2)
+        var previous: LineFormat? = null
+        return LineFormats.padded(lines, text).map { format ->
+            val kind = if (LineFormats.isList(format.kind)) LineConversion.listKind(format.kind) else null
+            if (kind == null) {
+                previous = null
+                return@map null
+            }
+            val above = previous
+            if (above == null || above.kind != format.kind) {
+                counters.fill(0)
+            } else if (format.indent > above.indent) {
+                counters[format.indent] = 0
+            } else if (format.indent < above.indent) {
+                for (deeper in format.indent + 1 until counters.size) counters[deeper] = 0
+            }
+            previous = format
+            label(kind, counters[format.indent]++)
+        }
+    }
 
     /** Marker for item number [index]; [checked] only matters for [ListKind.CHECKBOX] (`[x]` or `[ ]`). */
     fun label(kind: ListKind, index: Int, checked: Boolean = false): String = when (kind) {
